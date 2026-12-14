@@ -16,6 +16,6 @@ permissions:
 
 jobs:
   scan:
-    uses: EPFL-ENAC/epfl-enac-build-push-deploy-action/.github/workflows/registry-scan.yml@v4.2.0
+    uses: EPFL-ENAC/epfl-enac-build-push-deploy-action/.github/workflows/registry-scan.yml@v5.2.1
     with:
       images: '["epfl-enac/epfl-cclab/ccfatigue/backend", "epfl-enac/epfl-cclab/ccfatigue/frontend"]'
