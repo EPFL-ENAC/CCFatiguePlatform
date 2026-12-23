@@ -4,6 +4,9 @@ File storage: save, read and delete the files of the datasets.
     submissions/<submission_id>/original/001.csv   file as uploaded, never changed
     tests/<test_id>/measurements.csv               cleaned measurements
     tests/<test_id>/curves.json                    points drawn by the test page
+    drafts/<draft_id>/...                          uploads that are not submitted yet
+
+The drafts are managed by intake/drafts/draft_storage.py.
 
 The save functions return the path to write in the table data_file. It starts
 from the storage folder, so this folder can be moved without changing the database.
@@ -27,29 +30,32 @@ def full_path(path: str) -> Path:
     return result
 
 
+def get_safe_extension(uploaded_name: str) -> str:
+    """Return a simple extension, such as ".csv", or nothing if it is unusual."""
+    extension = Path(uploaded_name).suffix.lower()
+    return extension if re.fullmatch(r"\.[a-z0-9]{1,5}", extension) else ""
+
+
 def save_original(
     submission_id: int, number: int, uploaded_name: str, content: bytes
 ) -> str:
     """Save a file exactly as uploaded. It can never be replaced."""
     # The user's file name is not used: it could be unsafe or used twice.
-    # Only a simple extension is kept, such as ".csv".
-    extension = Path(uploaded_name).suffix.lower()
-    if not re.fullmatch(r"\.[a-z0-9]{1,5}", extension):
-        extension = ""
+    extension = get_safe_extension(uploaded_name)
     path = f"{_submission_folder(submission_id)}/original/{number:03d}{extension}"
     if full_path(path).exists():
         raise FileExistsError(f"'{path}' already exists.")
-    return _save(path, content)
+    return save(path, content)
 
 
 def save_measurements(test_id: int, content: bytes) -> str:
     """Save the cleaned measurements of a specimen, replacing the old ones."""
-    return _save(f"{_test_folder(test_id)}/measurements.csv", content)
+    return save(f"{_test_folder(test_id)}/measurements.csv", content)
 
 
 def save_curves(test_id: int, content: bytes) -> str:
     """Save the curves of a specimen, replacing the old ones."""
-    return _save(f"{_test_folder(test_id)}/curves.json", content)
+    return save(f"{_test_folder(test_id)}/curves.json", content)
 
 
 def read(path: str) -> bytes:
@@ -59,12 +65,12 @@ def read(path: str) -> bytes:
 
 def delete_submission(submission_id: int) -> None:
     """Delete the original files of a submission."""
-    _delete_folder(_submission_folder(submission_id))
+    delete_folder(_submission_folder(submission_id))
 
 
 def delete_test(test_id: int) -> None:
     """Delete the measurements and the curves of a specimen."""
-    _delete_folder(_test_folder(test_id))
+    delete_folder(_test_folder(test_id))
 
 
 # ":d" accepts only a whole number, so an id can never contain "../".
@@ -76,7 +82,8 @@ def _test_folder(test_id: int) -> str:
     return f"tests/{test_id:d}"
 
 
-def _save(path: str, content: bytes) -> str:
+def save(path: str, content: bytes) -> str:
+    """Write a file, replacing the old one."""
     target = full_path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     # Write under another name, then rename: a crash never leaves half a file.
@@ -89,7 +96,8 @@ def _save(path: str, content: bytes) -> str:
     return path
 
 
-def _delete_folder(path: str) -> None:
+def delete_folder(path: str) -> None:
+    """Delete a folder and all its files."""
     folder = full_path(path)
     # Nothing to do if it was already deleted.
     if folder.exists():

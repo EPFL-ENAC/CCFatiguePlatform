@@ -9,8 +9,6 @@ from enum import Enum
 
 from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, StrictStr
 
-from ccfatigue.intake.findings import CheckReport
-
 
 def utc_now() -> datetime:
     """Return the current time, with its time zone."""
@@ -85,7 +83,5 @@ class Draft(BaseModel):
     draft_id: str
     status: DraftStatus = DraftStatus.EDITING
     created_at: datetime = Field(default_factory=utc_now)
-    updated_at: datetime = Field(default_factory=utc_now)
     experiment_values: dict[str, FieldValue] = Field(default_factory=dict)
     specimens: list[SpecimenDraft] = Field(default_factory=list)
-    last_report: CheckReport | None = None
