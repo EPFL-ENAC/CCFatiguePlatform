@@ -16,6 +16,8 @@ settings = Dynaconf(
         Validator("postgres_password", must_exist=True),
         Validator("postgres_db", default="ccfatigue"),
         Validator("data_path", default="../Data"),
+        # Folder of the uploaded files and of the stored curves
+        Validator("storage_path", default="../storage"),
 
         # Email settings (new)
         Validator("mail_from", must_exist=True),

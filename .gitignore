@@ -32,5 +32,8 @@ node_modules/
 # Built Visual Studio Code Extensions
 *.vsix
 
+# Uploaded files and stored curves
+/storage/
+
 CCFatigue_modules/
 .DS_Store
