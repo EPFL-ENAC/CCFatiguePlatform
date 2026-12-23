@@ -6,19 +6,15 @@ Without a PostgreSQL server, these tests are skipped.
 
 """
 from pathlib import Path
-from uuid import uuid4
 
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.command import downgrade, upgrade
 from alembic.config import Config
 from alembic.migration import MigrationContext
-from sqlalchemy import create_engine, inspect, text
-from sqlalchemy.engine import make_url
-from sqlalchemy.exc import OperationalError
+from sqlalchemy import inspect, text
 
 from ccfatigue.models.database import Base
-from ccfatigue.services import database
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -34,33 +30,6 @@ TABLES = {
     "data_file",
     "user_account",
 }
-
-
-@pytest.fixture
-def engine(monkeypatch):
-    """Give an empty temporary database to a test."""
-    url = make_url(database.sync_url)
-    # A random name: a real database is never touched.
-    name = f"ccfatigue_test_{uuid4().hex}"
-    server = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    try:
-        with server.connect() as connection:
-            connection.execute(text(f"CREATE DATABASE {name}"))
-    except OperationalError as error:
-        pytest.skip(f"PostgreSQL is not available: {error.orig}")
-
-    test_url = url.set(database=name)
-    # The migrations read their address here.
-    monkeypatch.setattr(
-        database, "sync_url", test_url.render_as_string(hide_password=False)
-    )
-    engine = create_engine(test_url)
-    yield engine
-
-    engine.dispose()
-    with server.connect() as connection:
-        connection.execute(text(f"DROP DATABASE {name}"))
-    server.dispose()
 
 
 @pytest.fixture

@@ -43,10 +43,10 @@
       "envFile": "${workspaceFolder}/secrets/.env"
     },
     {
-      "name": "backend: init db",
+      "name": "backend: import datasets",
       "type": "python",
       "request": "launch",
-      "module": "init_db",
+      "module": "ccfatigue.import_datasets",
       "cwd": "${workspaceFolder}/backend",
       "envFile": "${workspaceFolder}/secrets/.env"
     },

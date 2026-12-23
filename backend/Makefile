@@ -7,8 +7,8 @@ lint:
 alembic-upgrade:
 	DOTENV_PATH_FOR_DYNACONF="../secrets/.env" poetry run alembic upgrade head
 
-init-database:
-	DOTENV_PATH_FOR_DYNACONF="../secrets/.env" poetry run python init_db.py
+import-datasets:
+	DOTENV_PATH_FOR_DYNACONF="../secrets/.env" poetry run python -m ccfatigue.import_datasets
 
 api:
 	DOTENV_PATH_FOR_DYNACONF="../secrets/.env" poetry run python api.py ../openapi.json

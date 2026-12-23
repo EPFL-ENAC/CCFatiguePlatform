@@ -53,6 +53,22 @@ make dev-database
 make dev-backend
 ```
 
+## Import the datasets of the `Data` folder
+
+Only once for each database. The backend keeps its data when it restarts.
+
+On your computer, from the root folder of the project:
+
+```bash
+make import-datasets
+```
+
+On a server with Docker, from the folder that contains `docker-compose.yml`:
+
+```bash
+docker compose exec backend python -m ccfatigue.import_datasets
+```
+
 ## Run Frontend
 
 ```bash

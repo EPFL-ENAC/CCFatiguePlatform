@@ -35,8 +35,8 @@ dev-backend:
 dev-frontend:
 	$(MAKE) -C frontend run
 
-init-database:
-	$(MAKE) -C backend init-database
+import-datasets:
+	$(MAKE) -C backend import-datasets
 
 
 # run -> run the whole project on the server (dockerized)

@@ -7,11 +7,11 @@ from ccfatigue import __name__, __version__
 from ccfatigue.config import settings
 from ccfatigue.routers import analysis, experiments, root, tests
 from ccfatigue.utils.fastapi import use_route_names_as_operation_ids
-from init_db import run_init_db
+from init_db import upgrade_database
 from ccfatigue.routes import dataset_integration
 
 
-run_init_db()
+upgrade_database()
 
 app = FastAPI(
     title=__name__,
