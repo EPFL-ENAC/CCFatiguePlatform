@@ -5,16 +5,22 @@ Dummy values written to be able to run tests easily on any computer because the
 backend needs a database password and email setting to start.
 
 """
+import asyncio
+import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
+from fastapi import FastAPI
+from fastapi_pagination import add_pagination
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 # The backend does not start without these values.
 # They are dummy values.
@@ -84,3 +90,54 @@ def session(engine, storage):
     upgrade_database()
     with Session(engine) as session:
         yield session
+
+
+@pytest.fixture
+def async_engine(engine):
+    """Open the temporary database like the routes do."""
+    from init_db import upgrade_database
+
+    upgrade_database()
+    url = engine.url.set(drivername="postgresql+asyncpg")
+    # NullPool: each request opens its own connection.
+    return create_async_engine(url, poolclass=NullPool)
+
+
+@pytest.fixture
+def get(async_engine):
+    """Give a function that calls a route, and returns its status and content."""
+    from ccfatigue.routers import experiments, tests
+    from ccfatigue.services.database import get_session
+
+    app = FastAPI()
+    app.include_router(experiments.router)
+    app.include_router(tests.router)
+    add_pagination(app)
+
+    async def session():
+        async with AsyncSession(async_engine) as session:
+            yield session
+
+    app.dependency_overrides[get_session] = session
+
+    def call(path, query=""):
+        messages = []
+        scope = {
+            "type": "http",
+            "method": "GET",
+            "path": path,
+            "query_string": query.encode(),
+            "headers": [],
+        }
+
+        async def receive():
+            return {"type": "http.request", "body": b""}
+
+        async def send(message):
+            messages.append(message)
+
+        asyncio.run(app(scope, receive, send))
+        body = b"".join(message.get("body", b"") for message in messages)
+        return messages[0]["status"], json.loads(body)
+
+    return call

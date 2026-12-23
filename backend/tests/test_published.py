@@ -6,20 +6,13 @@ only show the first one.
 
 """
 import asyncio
-import json
 
 import pytest
-from fastapi import FastAPI
-from fastapi_pagination import add_pagination
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Session
-from sqlalchemy.pool import NullPool
 
 from ccfatigue.models.database import Experiment, Submission, Test
-from ccfatigue.routers import experiments, tests
-from ccfatigue.services.database import get_session
 from ccfatigue.services.published import require_published_test
-from init_db import upgrade_database
 
 # None: the experiment has no submission at all.
 NOT_PUBLISHED = [
@@ -30,52 +23,6 @@ NOT_PUBLISHED = [
     "hidden",
     None,
 ]
-
-
-@pytest.fixture
-def async_engine(engine):
-    """Open the temporary database like the routes do."""
-    upgrade_database()
-    url = engine.url.set(drivername="postgresql+asyncpg")
-    # NullPool: each request opens its own connection.
-    return create_async_engine(url, poolclass=NullPool)
-
-
-@pytest.fixture
-def get(async_engine):
-    """Give a function that calls a route, and returns its status and content."""
-    app = FastAPI()
-    app.include_router(experiments.router)
-    app.include_router(tests.router)
-    add_pagination(app)
-
-    async def session():
-        async with AsyncSession(async_engine) as session:
-            yield session
-
-    app.dependency_overrides[get_session] = session
-
-    def call(path, query=""):
-        messages = []
-        scope = {
-            "type": "http",
-            "method": "GET",
-            "path": path,
-            "query_string": query.encode(),
-            "headers": [],
-        }
-
-        async def receive():
-            return {"type": "http.request", "body": b""}
-
-        async def send(message):
-            messages.append(message)
-
-        asyncio.run(app(scope, receive, send))
-        body = b"".join(message.get("body", b"") for message in messages)
-        return messages[0]["status"], json.loads(body)
-
-    return call
 
 
 def add_experiment(engine, material, status):
