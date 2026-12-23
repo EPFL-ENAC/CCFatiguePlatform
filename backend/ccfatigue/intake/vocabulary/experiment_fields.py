@@ -446,7 +446,7 @@ def get_field_dimension(
     """Return the kind of unit of a field, or None if it has none or is unknown."""
     if definition.key == "loading_rate":
         control_mode = get_raw_value(experiment_values, "control_mode")
-        return LOADING_RATE_DIMENSION_BY_CONTROL_MODE.get(control_mode)
+        return LOADING_RATE_DIMENSION_BY_CONTROL_MODE.get(str(control_mode))
     return definition.dimension
 
 
