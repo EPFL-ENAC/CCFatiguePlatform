@@ -1446,6 +1446,818 @@
         }
       }
     },
+    "/intake/vocabulary": {
+      "get": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Get Vocabulary",
+        "description": "Get the fields, the columns, the units and the types of files",
+        "operationId": "get_vocabulary",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts": {
+      "post": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Create Draft",
+        "description": "Start a new upload",
+        "operationId": "create_draft",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}": {
+      "get": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Get Draft",
+        "description": "Get an upload, to continue it later",
+        "operationId": "get_draft",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/check": {
+      "get": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Check Draft",
+        "description": "Run all the checks, and tell if the upload can be submitted",
+        "operationId": "check_draft",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/experiment": {
+      "put": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Save Experiment",
+        "description": "Save the experiment form, and check it with all the specimens",
+        "operationId": "save_experiment",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Answers",
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FieldValue"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentFeedback"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens": {
+      "post": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Add Specimen",
+        "description": "Add an empty specimen at the end",
+        "operationId": "add_specimen",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/check": {
+      "get": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Check Specimens",
+        "description": "Check all the specimens",
+        "operationId": "check_specimens",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimensFeedback"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/comparison": {
+      "get": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Compare Specimens",
+        "description": "Compare the specimens with each other",
+        "operationId": "compare_specimens",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonFeedback"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/{specimen_id}": {
+      "put": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Save Specimen",
+        "description": "Save the form of one specimen, and check it",
+        "operationId": "save_specimen",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "Answers",
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/FieldValue"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenFeedback"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Remove Specimen",
+        "description": "Remove a specimen and its file",
+        "operationId": "remove_specimen",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/{specimen_id}/check": {
+      "get": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Check Specimen",
+        "description": "Check one specimen",
+        "operationId": "check_specimen",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpecimenFeedback"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/{specimen_id}/position": {
+      "put": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Move Specimen",
+        "description": "Move a specimen in the list. The first position is 0",
+        "operationId": "move_specimen",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Position",
+              "type": "integer"
+            },
+            "name": "position",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/{specimen_id}/file": {
+      "put": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Save Data File",
+        "description": "Send the data file of a specimen",
+        "operationId": "save_data_file",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_save_data_file_intake_drafts__draft_id__specimens__specimen_id__file_put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/{specimen_id}/rows": {
+      "get": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Get Rows",
+        "description": "Get some rows of a data file. The header is row 1",
+        "operationId": "get_rows",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "First Row",
+              "type": "integer"
+            },
+            "name": "first_row",
+            "in": "query"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Last Row",
+              "type": "integer"
+            },
+            "name": "last_row",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileRows"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/{specimen_id}/columns/{column_index}": {
+      "put": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Correct Column",
+        "description": "Correct the meaning or the unit of a column",
+        "operationId": "correct_column",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Column Index",
+              "type": "integer"
+            },
+            "name": "column_index",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColumnOverride"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intake/drafts/{draft_id}/specimens/{specimen_id}/cells": {
+      "patch": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Correct Cells",
+        "description": "Correct some cells of a data file",
+        "operationId": "correct_cells",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Specimen Id",
+              "type": "string"
+            },
+            "name": "specimen_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "title": "New Values",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/NewCellValue"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Draft"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/experiments/integrate_dataset": {
       "post": {
         "summary": "Integrate Dataset",
@@ -1812,6 +2624,100 @@
           }
         }
       },
+      "Body_save_data_file_intake_drafts__draft_id__specimens__specimen_id__file_put": {
+        "title": "Body_save_data_file_intake_drafts__draft_id__specimens__specimen_id__file_put",
+        "required": [
+          "file"
+        ],
+        "type": "object",
+        "properties": {
+          "file": {
+            "title": "File",
+            "type": "string",
+            "format": "binary"
+          }
+        }
+      },
+      "CellEdit": {
+        "title": "CellEdit",
+        "required": [
+          "row_number",
+          "column_index",
+          "old_value",
+          "new_value"
+        ],
+        "type": "object",
+        "properties": {
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "column_index": {
+            "title": "Column Index",
+            "type": "integer"
+          },
+          "old_value": {
+            "title": "Old Value",
+            "type": "string"
+          },
+          "new_value": {
+            "title": "New Value",
+            "type": "string"
+          },
+          "edited_at": {
+            "title": "Edited At",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "One cell corrected by the user."
+      },
+      "CheckReport": {
+        "title": "CheckReport",
+        "required": [
+          "findings",
+          "error_count",
+          "warning_count",
+          "can_submit",
+          "specimens",
+          "checked_at"
+        ],
+        "type": "object",
+        "properties": {
+          "findings": {
+            "title": "Findings",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
+          "error_count": {
+            "title": "Error Count",
+            "type": "integer"
+          },
+          "warning_count": {
+            "title": "Warning Count",
+            "type": "integer"
+          },
+          "can_submit": {
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "specimens": {
+            "title": "Specimens",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecimenSummary"
+            }
+          },
+          "checked_at": {
+            "title": "Checked At",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "The result of all the checks of one dataset."
+      },
       "CldMethod": {
         "title": "CldMethod",
         "enum": [
@@ -1824,6 +2730,96 @@
         ],
         "type": "string",
         "description": "An enumeration."
+      },
+      "ColumnOverride": {
+        "title": "ColumnOverride",
+        "type": "object",
+        "properties": {
+          "concept_key": {
+            "title": "Concept Key",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "is_ignored": {
+            "title": "Is Ignored",
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "description": "What the user corrected for one column. None keeps what we understood."
+      },
+      "ColumnSummary": {
+        "title": "ColumnSummary",
+        "required": [
+          "column_index",
+          "raw_header",
+          "status",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "column_index": {
+            "title": "Column Index",
+            "type": "integer"
+          },
+          "raw_header": {
+            "title": "Raw Header",
+            "type": "string"
+          },
+          "concept_key": {
+            "title": "Concept Key",
+            "type": "string"
+          },
+          "unit_symbol": {
+            "title": "Unit Symbol",
+            "type": "string"
+          },
+          "canonical_unit_symbol": {
+            "title": "Canonical Unit Symbol",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "enum": [
+              "recognized",
+              "unknown_name",
+              "unknown_unit",
+              "wrong_dimension",
+              "ignored",
+              "duplicate"
+            ],
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "enum": [
+              "automatic",
+              "user"
+            ],
+            "type": "string"
+          }
+        },
+        "description": "What we understood of one column of a file."
+      },
+      "ComparisonFeedback": {
+        "title": "ComparisonFeedback",
+        "required": [
+          "findings"
+        ],
+        "type": "object",
+        "properties": {
+          "findings": {
+            "title": "Findings",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          }
+        },
+        "description": "The problems found by comparing the specimens with each other."
       },
       "CycleCountingMethod": {
         "title": "CycleCountingMethod",
@@ -1844,6 +2840,137 @@
         ],
         "type": "string",
         "description": "An enumeration."
+      },
+      "DataFileInfo": {
+        "title": "DataFileInfo",
+        "required": [
+          "original_filename",
+          "stored_filename"
+        ],
+        "type": "object",
+        "properties": {
+          "original_filename": {
+            "title": "Original Filename",
+            "type": "string"
+          },
+          "stored_filename": {
+            "title": "Stored Filename",
+            "type": "string"
+          },
+          "uploaded_at": {
+            "title": "Uploaded At",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "The data file of a specimen."
+      },
+      "Draft": {
+        "title": "Draft",
+        "required": [
+          "draft_id"
+        ],
+        "type": "object",
+        "properties": {
+          "draft_id": {
+            "title": "Draft Id",
+            "type": "string"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DraftStatus"
+              }
+            ],
+            "default": "editing"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string",
+            "format": "date-time"
+          },
+          "experiment_values": {
+            "title": "Experiment Values",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldValue"
+            }
+          },
+          "specimens": {
+            "title": "Specimens",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecimenDraft"
+            }
+          }
+        },
+        "description": "One upload: an experiment and its specimens, in the order of the page."
+      },
+      "DraftStatus": {
+        "title": "DraftStatus",
+        "enum": [
+          "editing",
+          "submitted"
+        ],
+        "type": "string",
+        "description": "A submitted draft cannot be changed any more."
+      },
+      "EditedCell": {
+        "title": "EditedCell",
+        "required": [
+          "row_number",
+          "column_index",
+          "old_value"
+        ],
+        "type": "object",
+        "properties": {
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "column_index": {
+            "title": "Column Index",
+            "type": "integer"
+          },
+          "old_value": {
+            "title": "Old Value",
+            "type": "string"
+          }
+        },
+        "description": "A cell that was corrected, with its value in the file."
+      },
+      "ExperimentFeedback": {
+        "title": "ExperimentFeedback",
+        "required": [
+          "findings",
+          "form_state",
+          "field_dimensions",
+          "specimens_feedback"
+        ],
+        "type": "object",
+        "properties": {
+          "findings": {
+            "title": "Findings",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
+          "form_state": {
+            "$ref": "#/components/schemas/FormState"
+          },
+          "field_dimensions": {
+            "title": "Field Dimensions",
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "specimens_feedback": {
+            "$ref": "#/components/schemas/SpecimensFeedback"
+          }
+        },
+        "description": "The answer after a change of the experiment.\n\nThe experiment decides what a specimen needs, so all of them are checked again."
       },
       "ExperimentFieldNames": {
         "title": "ExperimentFieldNames",
@@ -2264,6 +3391,188 @@
           }
         }
       },
+      "FieldValue": {
+        "title": "FieldValue",
+        "type": "object",
+        "properties": {
+          "value": {
+            "title": "Value"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "description": "The answer given to one field, exactly as entered."
+      },
+      "FileRow": {
+        "title": "FileRow",
+        "required": [
+          "row_number",
+          "cells"
+        ],
+        "type": "object",
+        "properties": {
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "cells": {
+            "title": "Cells",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "One row of a data file."
+      },
+      "FileRows": {
+        "title": "FileRows",
+        "required": [
+          "headers",
+          "rows",
+          "edited_cells"
+        ],
+        "type": "object",
+        "properties": {
+          "headers": {
+            "title": "Headers",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FileRow"
+            }
+          },
+          "edited_cells": {
+            "title": "Edited Cells",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EditedCell"
+            }
+          }
+        },
+        "description": "Some rows of a data file, with the corrections of the user."
+      },
+      "Finding": {
+        "title": "Finding",
+        "required": [
+          "code",
+          "severity",
+          "message",
+          "location"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "location": {
+            "$ref": "#/components/schemas/FindingLocation"
+          },
+          "raw_value": {
+            "title": "Raw Value",
+            "type": "string"
+          },
+          "suggestion": {
+            "title": "Suggestion",
+            "type": "string"
+          }
+        },
+        "description": "One problem, or one piece of information."
+      },
+      "FindingLocation": {
+        "title": "FindingLocation",
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "title": "Scope",
+            "enum": [
+              "experiment",
+              "specimen",
+              "column",
+              "cell",
+              "draft"
+            ],
+            "type": "string"
+          },
+          "field_key": {
+            "title": "Field Key",
+            "type": "string"
+          },
+          "specimen_id": {
+            "title": "Specimen Id",
+            "type": "string"
+          },
+          "column_index": {
+            "title": "Column Index",
+            "type": "integer"
+          },
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          }
+        },
+        "description": "The place of a finding, so that the website can take the user there."
+      },
+      "FormState": {
+        "title": "FormState",
+        "required": [
+          "visible_experiment_fields",
+          "required_experiment_fields",
+          "visible_specimen_fields",
+          "required_specimen_fields"
+        ],
+        "type": "object",
+        "properties": {
+          "visible_experiment_fields": {
+            "title": "Visible Experiment Fields",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required_experiment_fields": {
+            "title": "Required Experiment Fields",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "visible_specimen_fields": {
+            "title": "Visible Specimen Fields",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required_specimen_fields": {
+            "title": "Required Specimen Fields",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The fields to show and to require. It depends on the kind of test."
+      },
       "HTTPValidationError": {
         "title": "HTTPValidationError",
         "type": "object",
@@ -2308,6 +3617,30 @@
             }
           }
         }
+      },
+      "NewCellValue": {
+        "title": "NewCellValue",
+        "required": [
+          "row_number",
+          "column_index",
+          "new_value"
+        ],
+        "type": "object",
+        "properties": {
+          "row_number": {
+            "title": "Row Number",
+            "type": "integer"
+          },
+          "column_index": {
+            "title": "Column Index",
+            "type": "integer"
+          },
+          "new_value": {
+            "title": "New Value",
+            "type": "string"
+          }
+        },
+        "description": "A cell that the user corrects."
       },
       "Page_ExperimentModel_": {
         "title": "Page[ExperimentModel]",
@@ -2539,6 +3872,16 @@
           }
         }
       },
+      "Severity": {
+        "title": "Severity",
+        "enum": [
+          "error",
+          "warning",
+          "info"
+        ],
+        "type": "string",
+        "description": "How serious a finding is. Only an error blocks the submission."
+      },
       "SnCurveLoadType": {
         "title": "SnCurveLoadType",
         "enum": [
@@ -2559,6 +3902,113 @@
         ],
         "type": "string",
         "description": "An enumeration."
+      },
+      "SpecimenDraft": {
+        "title": "SpecimenDraft",
+        "required": [
+          "specimen_id"
+        ],
+        "type": "object",
+        "properties": {
+          "specimen_id": {
+            "title": "Specimen Id",
+            "type": "string"
+          },
+          "field_values": {
+            "title": "Field Values",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FieldValue"
+            }
+          },
+          "data_file": {
+            "$ref": "#/components/schemas/DataFileInfo"
+          },
+          "column_overrides": {
+            "title": "Column Overrides",
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ColumnOverride"
+            }
+          },
+          "cell_edits": {
+            "title": "Cell Edits",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CellEdit"
+            }
+          }
+        },
+        "description": "One specimen."
+      },
+      "SpecimenFeedback": {
+        "title": "SpecimenFeedback",
+        "required": [
+          "findings",
+          "summary"
+        ],
+        "type": "object",
+        "properties": {
+          "findings": {
+            "title": "Findings",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            }
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SpecimenSummary"
+          }
+        },
+        "description": "The problems of one specimen: its form, its file, and both together."
+      },
+      "SpecimenSummary": {
+        "title": "SpecimenSummary",
+        "required": [
+          "specimen_id",
+          "row_count",
+          "columns"
+        ],
+        "type": "object",
+        "properties": {
+          "specimen_id": {
+            "title": "Specimen Id",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "columns": {
+            "title": "Columns",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ColumnSummary"
+            }
+          }
+        },
+        "description": "What we understood of the file of one specimen."
+      },
+      "SpecimensFeedback": {
+        "title": "SpecimensFeedback",
+        "required": [
+          "specimens",
+          "comparison"
+        ],
+        "type": "object",
+        "properties": {
+          "specimens": {
+            "title": "Specimens",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecimenFeedback"
+            }
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/ComparisonFeedback"
+          }
+        },
+        "description": "The problems of all the specimens, in the order of the page."
       },
       "TestModel": {
         "title": "TestModel",

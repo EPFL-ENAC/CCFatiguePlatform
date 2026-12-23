@@ -38,6 +38,28 @@ for name, value in DUMMY_SECRETS.items():
     os.environ.setdefault(name, value)
 
 
+def send_request(app, method, path, query="", body=b"", content_type=""):
+    """Send a request to an app, and return the status and the content."""
+    messages = []
+    scope = {
+        "type": "http",
+        "method": method,
+        "path": path,
+        "query_string": query.encode(),
+        "headers": [(b"content-type", content_type.encode())],
+    }
+
+    async def receive():
+        return {"type": "http.request", "body": body}
+
+    async def send(message):
+        messages.append(message)
+
+    asyncio.run(app(scope, receive, send))
+    content = b"".join(message.get("body", b"") for message in messages)
+    return messages[0]["status"], json.loads(content)
+
+
 @pytest.fixture
 def engine(monkeypatch):
     """Give an empty temporary database to a test."""
@@ -120,24 +142,4 @@ def get(async_engine):
 
     app.dependency_overrides[get_session] = session
 
-    def call(path, query=""):
-        messages = []
-        scope = {
-            "type": "http",
-            "method": "GET",
-            "path": path,
-            "query_string": query.encode(),
-            "headers": [],
-        }
-
-        async def receive():
-            return {"type": "http.request", "body": b""}
-
-        async def send(message):
-            messages.append(message)
-
-        asyncio.run(app(scope, receive, send))
-        body = b"".join(message.get("body", b"") for message in messages)
-        return messages[0]["status"], json.loads(body)
-
-    return call
+    return lambda path, query="": send_request(app, "GET", path, query)

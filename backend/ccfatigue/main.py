@@ -5,7 +5,8 @@ from fastapi_pagination import add_pagination
 
 from ccfatigue import __name__, __version__
 from ccfatigue.config import settings
-from ccfatigue.routers import analysis, experiments, root, tests
+from ccfatigue.intake.drafts.draft_service import DraftError
+from ccfatigue.routers import analysis, experiments, intake, root, tests
 from ccfatigue.utils.fastapi import use_route_names_as_operation_ids
 from init_db import upgrade_database
 from ccfatigue.routes import dataset_integration
@@ -53,6 +54,8 @@ app.include_router(root.router)
 app.include_router(experiments.router)
 app.include_router(tests.router)
 app.include_router(analysis.router)
+app.include_router(intake.router)
+app.add_exception_handler(DraftError, intake.answer_draft_error)
 add_pagination(app)
 use_route_names_as_operation_ids(app)
 
