@@ -12,7 +12,6 @@ from typing import Any, List, Optional
 from fastapi import APIRouter, Depends, File, Path, Query, UploadFile
 from fastapi_pagination import Page
 from fastapi_pagination.ext.async_sqlalchemy import paginate
-from sqlalchemy import and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
@@ -22,6 +21,10 @@ from ccfatigue.model import Experiment_Data_Preprocessed
 from ccfatigue.models.api import ExperimentFieldNames, ExperimentModel
 from ccfatigue.models.database import Experiment
 from ccfatigue.services.database import get_session
+from ccfatigue.services.published import (
+    PUBLISHED_EXPERIMENT_IDS,
+    require_published_test,
+)
 from ccfatigue.utils.routers import get_where_clauses
 from preprocessing import tst_data_lib
 
@@ -49,7 +52,9 @@ async def get_experiments(
     return await paginate(
         session,
         select(Experiment).where(
-            and_(*query_where_clauses, *text_search_where_clauses)
+            Experiment.id.in_(PUBLISHED_EXPERIMENT_IDS),
+            *query_where_clauses,
+            *text_search_where_clauses,
         ),
     )
 
@@ -66,14 +71,20 @@ async def get_field_distinct(
         [
             item[0]
             for item in await session.execute(
-                select(Experiment.__dict__[field.value]).distinct()
+                select(Experiment.__dict__[field.value])
+                .where(Experiment.id.in_(PUBLISHED_EXPERIMENT_IDS))
+                .distinct()
             )  # type: ignore
             if item[0] is not None
         ]
     )
 
 
-@router.get("/{experiment_id}/fatigue/{test_id}", response_model=FatigueTest)
+@router.get(
+    "/{experiment_id}/fatigue/{test_id}",
+    response_model=FatigueTest,
+    dependencies=[Depends(require_published_test)],
+)
 async def get_fatigue_test(
     session: AsyncSession = Depends(get_session),
     experiment_id: int = Path(...),
@@ -86,7 +97,11 @@ async def get_fatigue_test(
     return result
 
 
-@router.get("/{experiment_id}/quasi-static/{test_id}", response_model=QuasiStaticTest)
+@router.get(
+    "/{experiment_id}/quasi-static/{test_id}",
+    response_model=QuasiStaticTest,
+    dependencies=[Depends(require_published_test)],
+)
 async def get_quasi_static_test(
     session: AsyncSession = Depends(get_session),
     experiment_id: int = Path(...),

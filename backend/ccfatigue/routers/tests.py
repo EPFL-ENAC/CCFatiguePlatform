@@ -4,11 +4,13 @@ Handle /tests requests
 
 from fastapi import APIRouter, Depends
 from fastapi_pagination import Page
+from sqlalchemy import and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ccfatigue.models.api import TestModel
 from ccfatigue.models.database import Test
 from ccfatigue.services.database import get_session
+from ccfatigue.services.published import PUBLISHED_EXPERIMENT_IDS
 from ccfatigue.utils.fastapi import get_page
 
 router = APIRouter(
@@ -29,6 +31,9 @@ async def get_tests(
         Test,
         TestModel,
         session,
-        Test.experiment_id == experiment_id,
+        and_(
+            Test.experiment_id == experiment_id,
+            Test.experiment_id.in_(PUBLISHED_EXPERIMENT_IDS),
+        ),
     )
     return page
