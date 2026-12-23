@@ -6,12 +6,15 @@ backend needs a database password and email setting to start.
 
 """
 import os
+from pathlib import Path
+from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 # The backend does not start without these values.
 # They are dummy values.
@@ -57,3 +60,27 @@ def engine(monkeypatch):
     with server.connect() as connection:
         connection.execute(text(f"DROP DATABASE {name}"))
     server.dispose()
+
+
+@pytest.fixture
+def storage(tmp_path, monkeypatch):
+    """Read the real Data folder, and write in a temporary storage folder."""
+    from ccfatigue import import_datasets
+    from ccfatigue.services import file_storage
+
+    folder = tmp_path / "storage"
+    data = Path(__file__).resolve().parents[2] / "Data"
+    settings = SimpleNamespace(data_path=str(data), storage_path=str(folder))
+    monkeypatch.setattr(import_datasets, "settings", settings)
+    monkeypatch.setattr(file_storage, "settings", settings)
+    return folder
+
+
+@pytest.fixture
+def session(engine, storage):
+    """Open a temporary database that has its tables."""
+    from init_db import upgrade_database
+
+    upgrade_database()
+    with Session(engine) as session:
+        yield session

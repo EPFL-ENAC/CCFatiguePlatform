@@ -5,10 +5,8 @@ They read the real datasets, but write in a temporary database and folder.
 
 """
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
-from sqlalchemy.orm import Session
 
 from ccfatigue import import_datasets as importer
 from ccfatigue.models.database import DataFile, Experiment, Submission, Test
@@ -17,24 +15,6 @@ from init_db import upgrade_database
 
 DATA = Path(__file__).resolve().parents[2] / "Data"
 DATASETS = sorted(folder.name for folder in (DATA / "preprocessed").glob("TST_*"))
-
-
-@pytest.fixture
-def storage(tmp_path, monkeypatch):
-    """Read the real Data folder, and write in a temporary storage folder."""
-    folder = tmp_path / "storage"
-    settings = SimpleNamespace(data_path=str(DATA), storage_path=str(folder))
-    monkeypatch.setattr(importer, "settings", settings)
-    monkeypatch.setattr(file_storage, "settings", settings)
-    return folder
-
-
-@pytest.fixture
-def session(engine, storage):
-    """Open a temporary database that has its tables."""
-    upgrade_database()
-    with Session(engine) as session:
-        yield session
 
 
 def count_files(folder):
@@ -51,16 +31,18 @@ def test_every_dataset_is_imported_and_approved(session, storage):
 
     files = session.query(DataFile).all()
     assert count_files(storage) == len(files)
-    # Each stored file is the same as its source.
+    # Each copied file is the same as its source.
     for file in files:
+        if file.kind == "curves":
+            continue
         source = "preprocessed" if file.kind == "measurements" else "raw"
         content = (DATA / source / file.original_name).read_bytes()
         assert file_storage.read(file.path) == content
 
-    # Each test has its measurements and its original file.
+    # Each test has its three files.
     for test in session.query(Test):
         kinds = sorted(file.kind for file in files if file.test_id == test.id)
-        assert kinds == ["measurements", "original upload"]
+        assert kinds == ["curves", "measurements", "original upload"]
 
 
 def test_values_are_read_correctly(session):

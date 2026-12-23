@@ -2,8 +2,8 @@
 Import the datasets of the Data folder, once.
 
 They were prepared before the upload on the website existed. Each one gets an
-approved submission. A dataset that is already imported is skipped, so the
-command can be run again without creating duplicates.
+approved submission, and its results are calculated. A dataset that is already
+imported is skipped, so the command can be run again without creating duplicates.
 
 Run it from the backend folder:
 
@@ -19,6 +19,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from ccfatigue.config import settings
+from ccfatigue.experiment.processing import process_experiment
 from ccfatigue.models.database import (
     DataFile,
     Experiment,
@@ -81,6 +82,7 @@ def import_dataset(session: Session, folder: Path) -> None:
         submission.experiment_id = experiment.id
         tests = list(experiment.tests)
         store_files(session, folder, submission.id, tests)
+        process_experiment(session, experiment)
         session.commit()
     except Exception:
         ids = submission.id, [test.id for test in tests]
