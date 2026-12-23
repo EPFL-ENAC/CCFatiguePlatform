@@ -64,6 +64,13 @@ class SpecimenSummary(BaseModel):
     columns: list[ColumnSummary]
 
 
+class SpecimenFeedback(BaseModel):
+    """The problems of one specimen: its form, its file, and both together."""
+
+    findings: list[Finding]
+    summary: SpecimenSummary
+
+
 class CheckReport(BaseModel):
     """The result of all the checks of one dataset."""
 

@@ -18,7 +18,13 @@ from ccfatigue.intake.checks.specimen_checks import (
     run_specimen_checks,
 )
 from ccfatigue.intake.drafts.draft_models import Draft, SpecimenDraft, utc_now
-from ccfatigue.intake.findings import CheckReport, Finding, Severity, SpecimenSummary
+from ccfatigue.intake.findings import (
+    CheckReport,
+    Finding,
+    Severity,
+    SpecimenFeedback,
+    SpecimenSummary,
+)
 from ccfatigue.intake.normalizing.column_mapping import to_column_summary
 from ccfatigue.intake.normalizing.form_values import (
     get_experiment_values,
@@ -57,11 +63,13 @@ def _check_file(
     return findings, summary
 
 
-def _sort_findings(findings: list[Finding], draft: Draft) -> list[Finding]:
+def _sort_findings(
+    findings: list[Finding], specimens: list[SpecimenDraft]
+) -> list[Finding]:
     """Put the experiment first, then each specimen: its form, then its file."""
     positions = {
         specimen.specimen_id: position
-        for position, specimen in enumerate(draft.specimens, start=1)
+        for position, specimen in enumerate(specimens, start=1)
     }
 
     def get_sort_key(finding: Finding) -> tuple[int, int, int]:
@@ -76,8 +84,33 @@ def _sort_findings(findings: list[Finding], draft: Draft) -> list[Finding]:
     return sorted(findings, key=get_sort_key)
 
 
+def check_specimen(
+    specimen: SpecimenDraft,
+    experiment_answers: dict,
+    file: LoadedFile | None,
+    today: date | None = None,
+) -> SpecimenFeedback:
+    """Check the form and the file of one specimen."""
+    findings = run_specimen_checks(specimen, experiment_answers, today)
+    file_findings, summary = _check_file(specimen, experiment_answers, file)
+    findings = _sort_findings(findings + file_findings, [specimen])
+    return SpecimenFeedback(findings=findings, summary=summary)
+
+
+def compare_specimens(draft: Draft) -> list[Finding]:
+    """Compare the forms of the specimens with each other. No file is read."""
+    return check_specimen_list(draft.specimens) + check_run_outs(
+        {
+            specimen.specimen_id: get_specimen_values(
+                specimen.field_values, draft.experiment_values
+            )
+            for specimen in draft.specimens
+        }
+    )
+
+
 def run_all_checks(
-    draft: Draft, files: dict[str, LoadedFile], today: date | None = None
+    draft: Draft, files: dict[str, LoadedFile | None], today: date | None = None
 ) -> CheckReport:
     """
     Check the forms and the files. `files` gives the file of each specimen id.
@@ -85,29 +118,21 @@ def run_all_checks(
     A file that we cannot read does not stop the checks of the other specimens.
     """
     answers = draft.experiment_values
-    findings = run_experiment_checks(answers, today)
-    findings += check_specimen_list(draft.specimens)
-    summaries = []
-    for specimen in draft.specimens:
-        findings += run_specimen_checks(specimen, answers, today)
-        file = files.get(specimen.specimen_id)
-        file_findings, summary = _check_file(specimen, answers, file)
-        findings += file_findings
-        summaries.append(summary)
-    findings += check_run_outs(
-        {
-            specimen.specimen_id: get_specimen_values(specimen.field_values, answers)
-            for specimen in draft.specimens
-        }
-    )
+    feedbacks = [
+        check_specimen(specimen, answers, files.get(specimen.specimen_id), today)
+        for specimen in draft.specimens
+    ]
+    findings = run_experiment_checks(answers, today) + compare_specimens(draft)
+    for feedback in feedbacks:
+        findings += feedback.findings
 
     severities = [finding.severity for finding in findings]
     error_count = severities.count(Severity.ERROR)
     return CheckReport(
-        findings=_sort_findings(findings, draft),
+        findings=_sort_findings(findings, draft.specimens),
         error_count=error_count,
         warning_count=severities.count(Severity.WARNING),
         can_submit=error_count == 0,
-        specimens=summaries,
+        specimens=[feedback.summary for feedback in feedbacks],
         checked_at=utc_now(),
     )

@@ -67,9 +67,15 @@ def save_data_file(draft_id: str, uploaded_name: str, content: bytes) -> DataFil
     return DataFileInfo(original_filename=uploaded_name, stored_filename=name)
 
 
-def get_data_file(draft_id: str, file: DataFileInfo) -> LoadedFile:
-    """Return a data file. Its content is read only when it is needed."""
+def get_data_file(draft_id: str, file: DataFileInfo) -> LoadedFile | None:
+    """
+    Return a data file, or None if it is lost: the user can then send it again.
+
+    Its content is read only when it is needed.
+    """
     path = _data_file(draft_id, file.stored_filename)
+    if not file_storage.full_path(path).is_file():
+        return None
     return LoadedFile(
         original_filename=file.original_filename,
         file_id=path,
