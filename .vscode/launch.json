@@ -59,13 +59,6 @@
         "--save",
       ],
       "cwd": "${workspaceFolder}/backend/preprocessing",
-    },
-    {
-      "name": "backend: preprocessing hys",
-      "type": "python",
-      "request": "launch",
-      "module": "hysteresis_loops",
-      "cwd": "${workspaceFolder}/backend/preprocessing",
     }
   ]
 }

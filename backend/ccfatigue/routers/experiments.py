@@ -15,8 +15,9 @@ from fastapi_pagination.ext.async_sqlalchemy import paginate
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
-from ccfatigue.experiment.fatigue import FatigueTest, fatigue_test
-from ccfatigue.experiment.quasi_static import QuasiStaticTest, quasi_static_test
+from ccfatigue.experiment.common import load_specimen, read_measurements
+from ccfatigue.experiment.fatigue import FatigueTest, calculate_fatigue
+from ccfatigue.experiment.quasi_static import QuasiStaticTest, calculate_quasi_static
 from ccfatigue.model import Experiment_Data_Preprocessed
 from ccfatigue.models.api import ExperimentFieldNames, ExperimentModel
 from ccfatigue.models.database import Experiment
@@ -93,8 +94,8 @@ async def get_fatigue_test(
     """
     Return test result data
     """
-    result = await fatigue_test(session, experiment_id, test_id)
-    return result
+    experiment, test = await load_specimen(session, experiment_id, test_id)
+    return calculate_fatigue(experiment, test, read_measurements(experiment, test))
 
 
 @router.get(
@@ -110,8 +111,9 @@ async def get_quasi_static_test(
     """
     Return quasi static test
     """
-    result = await quasi_static_test(session, experiment_id, test_id)
-    return result
+    experiment, test = await load_specimen(session, experiment_id, test_id)
+    measurements = read_measurements(experiment, test)
+    return calculate_quasi_static(experiment, test, measurements)
 
 @router.post("/data_preprocess_check", response_model=Experiment_Data_Preprocessed)
 async def post_data_preprocess_check_v2(
