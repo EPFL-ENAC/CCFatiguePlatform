@@ -58,7 +58,7 @@ def test_each_control_mode_has_its_column():
         ("QS", "tensile", [{"Load"}, {"u", "exx"}], {"Crack_length", "N_cycles"}),
         ("QS", "fracture", [{"Load"}, {"u"}, {"Crack_length"}], {"N_cycles"}),
         ("OT", "Fire", [{"Load"}], {"Crack_length"}),
-        (None, None, [], {"Crack_length"}),
+        (None, None, [], set()),
     ],
 )
 def test_columns_of_each_kind_of_test(

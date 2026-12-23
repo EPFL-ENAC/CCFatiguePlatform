@@ -8,9 +8,15 @@ from dataclasses import dataclass
 from datetime import date
 
 from ccfatigue.intake.vocabulary.experiment_fields import (
+    EXPERIMENT_FIELDS,
     FieldDefinition,
     clean_raw_value,
     get_field_dimension,
+    get_visible_experiment_field_keys,
+)
+from ccfatigue.intake.vocabulary.specimen_fields import (
+    SPECIMEN_FIELDS,
+    get_visible_specimen_field_keys,
 )
 from ccfatigue.intake.vocabulary.unit_catalog import (
     UnitDefinition,
@@ -163,3 +169,17 @@ def get_canonical_values(
         if parsed.value is not None:
             canonical[definition.key] = parsed.value
     return canonical
+
+
+def get_experiment_values(answers: dict) -> dict:
+    """Return the values to use for the experiment, without the hidden fields."""
+    visible_keys = get_visible_experiment_field_keys(answers)
+    visible = {key: answers.get(key) for key in visible_keys}
+    return get_canonical_values(visible, EXPERIMENT_FIELDS, answers)
+
+
+def get_specimen_values(answers: dict, experiment_answers: dict) -> dict:
+    """Return the values to use for a specimen, without the hidden fields."""
+    visible_keys = get_visible_specimen_field_keys(experiment_answers)
+    visible = {key: answers.get(key) for key in visible_keys}
+    return get_canonical_values(visible, SPECIMEN_FIELDS, experiment_answers)

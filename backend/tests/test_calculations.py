@@ -14,6 +14,7 @@ import pandas as pd
 import pytest
 
 from ccfatigue.experiment.fatigue import calculate_fatigue
+from ccfatigue.experiment.hysteresis import find_usable_cycles
 from ccfatigue.experiment.quasi_static import calculate_quasi_static
 from ccfatigue.import_datasets import read_experiment, read_tests
 from ccfatigue.models.database import Experiment
@@ -89,3 +90,15 @@ def test_a_wrong_maximum_load_gives_a_clear_error():
             test,
             pd.read_csv(folder / "measure_001.csv"),
         )
+
+
+@pytest.mark.parametrize("maximum_load", [1000, -1000])
+def test_usable_cycles(maximum_load):
+    """The maximum load is negative in a compression test."""
+    measurements = pd.DataFrame(
+        # Cycle 2 has only one point, and cycle 3 goes too high.
+        {"N_cycles": [1, 1, 2, 3, 3], "Load": [0.95, 0.95, 1, 1.2, 1.2]}
+    )
+    measurements["Load"] *= maximum_load
+    is_usable = find_usable_cycles(measurements, maximum_load)
+    assert is_usable.to_dict() == {1: True, 2: False, 3: False}

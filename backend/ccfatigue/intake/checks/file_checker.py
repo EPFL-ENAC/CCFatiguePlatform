@@ -29,13 +29,26 @@ class FileChecker:
 
     def add_to_file(self, code: str, message: str, suggestion: str) -> None:
         """Report an error of the whole file, next to the file in the form."""
+        self.add_to_field(
+            DATA_FILE_FIELD_KEY, code, Severity.ERROR, message, suggestion
+        )
+
+    def add_to_field(
+        self,
+        field_key: str | None,
+        code: str,
+        severity: Severity,
+        message: str,
+        suggestion: str | None = None,
+    ) -> None:
+        """Report that the data do not agree with a field of the specimen."""
         self._add(
             code,
-            Severity.ERROR,
+            severity,
             message,
             suggestion=suggestion,
             scope="specimen",
-            field_key=DATA_FILE_FIELD_KEY,
+            field_key=field_key,
         )
 
     def add_to_column(

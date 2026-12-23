@@ -13,6 +13,9 @@ from pydantic import BaseModel
 # Number of loops drawn by the test page.
 DRAWN_LOOPS = 10
 
+# A cycle is used if its maximum load is this close to the maximum load of the test.
+MAXIMUM_LOAD_TOLERANCE = 0.10
+
 
 class HysteresisLoop(BaseModel):
     n_cycles: List[float]
@@ -60,25 +63,34 @@ def fit_ellipse_matlab(x: np.ndarray, y: np.ndarray, num_points: int = 50):
     }
 
 
+def find_usable_cycles(measurements: pd.DataFrame, maximum_load: float) -> pd.Series:
+    """
+    Tell for each cycle if it can be used (True or False).
+
+    A cycle is ignored if its maximum load is too far from the maximum load of
+    the test, or if it has only one point.
+    """
+    loads = measurements.groupby("N_cycles")["Load"]
+    # In a compression test, the maximum load can be negative.
+    lowest, highest = sorted(
+        [
+            (1 - MAXIMUM_LOAD_TOLERANCE) * maximum_load,
+            (1 + MAXIMUM_LOAD_TOLERANCE) * maximum_load,
+        ]
+    )
+    return loads.max().between(lowest, highest) & (loads.size() >= 2)
+
+
 def calculate_hysteresis(
     measurements: pd.DataFrame, width: float, thickness: float, maximum_load: float
 ) -> Tuple[pd.DataFrame, List[HysteresisLoop]]:
-    """
-    Calculate the values of each cycle, and the loops to draw.
-
-    A cycle is ignored if its maximum load is more than 10 % away from the
-    maximum load of the test, or if it has only one point.
-    """
+    """Calculate the values of each usable cycle, and the loops to draw."""
     df = measurements.assign(
         stress=measurements["Load"] / (width * thickness),
         strain=measurements["exx"],
     )
-    cycles = {
-        n: cycle
-        for n, cycle in df.groupby("N_cycles")
-        if 0.9 * maximum_load <= cycle["Load"].max() <= 1.1 * maximum_load
-        and len(cycle) >= 2
-    }
+    is_usable = find_usable_cycles(df, maximum_load)
+    cycles = {n: cycle for n, cycle in df.groupby("N_cycles") if is_usable[n]}
     if not cycles:
         raise ValueError(
             "No cycle can be used: the measured loads do not match the maximum load."

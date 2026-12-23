@@ -166,9 +166,11 @@ def get_required_column_groups(experiment_values: dict) -> list[set[str]]:
 
 def get_not_applicable_column_keys(experiment_values: dict) -> set[str]:
     """Return the columns that make no sense for this kind of test."""
+    experiment_type = get_raw_value(experiment_values, "experiment_type")
     not_applicable = set()
-    if not is_fracture_test(experiment_values):
+    # We cannot know before the type is chosen.
+    if experiment_type and not is_fracture_test(experiment_values):
         not_applicable.add("Crack_length")
-    if get_raw_value(experiment_values, "experiment_type") == "QS":
+    if experiment_type == "QS":
         not_applicable.add("N_cycles")
     return not_applicable
