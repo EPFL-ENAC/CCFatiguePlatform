@@ -1,11 +1,15 @@
 from sqlalchemy import (
+    JSON,
     Boolean,
     Column,
+    Date,
+    DateTime,
     Enum,
     Float,
     ForeignKey,
     Integer,
     String,
+    func,
 )
 from sqlalchemy.orm import relationship
 from ccfatigue.services.database import Base
@@ -80,6 +84,7 @@ class Test(Base):
 
     sequential_number = Column(Integer)
     specimen_name = Column(String)
+    test_date = Column(Date)
     number_of_cycles = Column(Integer)
     maximum_load = Column(Float)
     run_out = Column(Boolean)
@@ -97,11 +102,11 @@ class Test(Base):
     subset_size = Column(Float)
     step_size = Column(Float)
 
-    measuring_points = relationship("Test_Measuring_Point", cascade="all, delete", back_populates="test")
+    measuring_points = relationship("MeasuringPoint", cascade="all, delete", back_populates="test")
 
 
-class Test_Measuring_Point(Base):
-    __tablename__ = "test_measuring_point"
+class MeasuringPoint(Base):
+    __tablename__ = "measuring_point"
     __table_args__ = {'extend_existing': True}
     id = Column(Integer, primary_key=True)
 
@@ -111,3 +116,120 @@ class Test_Measuring_Point(Base):
     measuring_point_id = Column(Integer)
     x_coordinate = Column(Float)
     y_coordinate = Column(Float)
+
+
+class Submission(Base):
+    """One upload, from the moment it is sent to the decision of the admin."""
+
+    __tablename__ = "submission"
+    id = Column(Integer, primary_key=True)
+
+    status = Column(
+        Enum(
+            "checking",
+            "failed",
+            "waiting for approval",
+            "approved",
+            "rejected",
+            "hidden",
+            name="submission_status",
+        ),
+        nullable=False,
+    )
+    # Empty for the datasets that were not uploaded on the website
+    uploader_email = Column(String)
+    check_report = Column(JSON)
+    corrections = Column(JSON)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    # Decision of the admin
+    reviewed_at = Column(DateTime(timezone=True))
+    reviewed_by = Column(Integer, ForeignKey("user_account.id"))
+    rejection_reason = Column(String)
+
+    # Unique: an experiment comes from one submission only
+    experiment_id = Column(Integer, ForeignKey("experiment.id"), unique=True)
+
+
+class TestResult(Base):
+    """Key results of one specimen, calculated once and then only read."""
+
+    __tablename__ = "test_result"
+    id = Column(Integer, primary_key=True)
+
+    # Unique: new results replace the old ones
+    test_id = Column(Integer, ForeignKey("test.id"), unique=True, nullable=False)
+    code_version = Column(String, nullable=False)
+    calculated_at = Column(DateTime(timezone=True), nullable=False)
+
+    # Only the results that apply to the type of test are filled in.
+    # Fatigue
+    n_fail = Column(Integer)
+    stress_at_failure = Column(Float)
+    strain_at_failure = Column(Float)
+    total_dissipated_energy = Column(Float)
+    warning_messages = Column(Boolean)
+
+    # Fatigue with fracture, once for each method (MBT, MCC, ECM)
+    c_paris_mbt = Column(Float)
+    c_paris_mcc = Column(Float)
+    c_paris_ecm = Column(Float)
+    m_paris_mbt = Column(Float)
+    m_paris_mcc = Column(Float)
+    m_paris_ecm = Column(Float)
+    g_th_mbt = Column(Float)
+    g_th_mcc = Column(Float)
+    g_th_ecm = Column(Float)
+
+    # Quasi-static
+    toughness = Column(Float)
+    young_modulus = Column(Float)
+    poisson_ratio = Column(Float)
+
+    # Quasi-static with fracture, once for each method
+    g_init_mbt = Column(Float)
+    g_init_mcc = Column(Float)
+    g_init_ecm = Column(Float)
+    bridging_length_mbt = Column(Float)
+    bridging_length_mcc = Column(Float)
+    bridging_length_ecm = Column(Float)
+    g_plateau_mbt = Column(Float)
+    g_plateau_mcc = Column(Float)
+    g_plateau_ecm = Column(Float)
+
+
+class DataFile(Base):
+    """Path and kind of one file of the file storage."""
+
+    __tablename__ = "data_file"
+    id = Column(Integer, primary_key=True)
+
+    submission_id = Column(Integer, ForeignKey("submission.id"), nullable=False)
+    # Empty for an original file that concerns the whole experiment
+    test_id = Column(Integer, ForeignKey("test.id"))
+
+    kind = Column(
+        Enum("original upload", "measurements", "curves", name="data_file_kind"),
+        nullable=False,
+    )
+    path = Column(String, unique=True, nullable=False)
+    original_name = Column(String)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class UserAccount(Base):
+    """One admin. The login is done by EPFL, so no password is stored."""
+
+    __tablename__ = "user_account"
+    id = Column(Integer, primary_key=True)
+
+    email = Column(String, unique=True, nullable=False)
+    name = Column(String)
+    role = Column(Enum("admin", name="user_role"), nullable=False)
+    created_at = Column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -7,7 +7,7 @@ from fastapi_pagination import Page
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ccfatigue.models.api import TestMeasuringPointModel
-from ccfatigue.models.database import Test_Measuring_Point
+from ccfatigue.models.database import MeasuringPoint
 from ccfatigue.services.database import get_session
 from ccfatigue.utils.fastapi import get_page
 
@@ -26,9 +26,9 @@ async def get_measuring_points(
     Get all measuring_points for specific test
     """
     page = await get_page(
-        Test_Measuring_Point,
+        MeasuringPoint,
         TestMeasuringPointModel,
         session,
-        Test_Measuring_Point.test_id == test_id,
+        MeasuringPoint.test_id == test_id,
     )
     return page

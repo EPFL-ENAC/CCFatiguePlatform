@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from alembic.command import upgrade
 from alembic.config import Config
-from ccfatigue.models.database import Experiment, Test, Test_Measuring_Point
+from ccfatigue.models.database import Experiment, MeasuringPoint, Test
 from ccfatigue.services.database import sync_url
 
 DATA_DIR = os.path.abspath(f"{__file__}/../../Data/preprocessed")
@@ -21,12 +21,12 @@ def alembic_upgrade():
     upgrade(alembic_cfg, "head")
 
 def empty_database(session):
-    session.query(Test_Measuring_Point).delete()
+    session.query(MeasuringPoint).delete()
     session.query(Test).delete()
     session.query(Experiment).delete()
     session.execute("ALTER SEQUENCE experiment_id_seq RESTART WITH 1")
     session.execute("ALTER SEQUENCE test_id_seq RESTART WITH 1")
-    session.execute("ALTER SEQUENCE test_measuring_point_id_seq RESTART WITH 1")
+    session.execute("ALTER SEQUENCE measuring_point_id_seq RESTART WITH 1")
     session.commit()
 
 def to_bool_or_none(val):
@@ -120,7 +120,7 @@ def inject_exp_from_folder(exp_folder, session):
 
         for column in filter(lambda col: col.startswith("x coordinate of measuring point "), tests_df.columns):
             mp_id = re.match(r"x coordinate of measuring point (\d+)$", column).group(1)
-            measuring_point = Test_Measuring_Point(
+            measuring_point = MeasuringPoint(
                 test=test,
                 measuring_point_id=int(mp_id),
                 x_coordinate=test_serie.get(f"x coordinate of measuring point {mp_id}"),
