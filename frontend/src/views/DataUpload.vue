@@ -1,255 +1,244 @@
+<!--
+  The page where the user uploads an experiment, in three steps.
+
+  The backend does all the checks. The page sends the answers and shows the problems.
+-->
 <template>
   <v-container>
-    <v-card>
-      <v-card-title>Upload Guidelines</v-card-title>
-      <v-card-text>
-        <p class="text-body-1 text-justify font-weight-bold red--text">
-          Read this pdf carefully, each line is important and fundamental to
-          pass the dataset checker.
-        </p>
-        <v-btn color="primary" outlined @click="showPdf = !showPdf">
-          {{ showPdf ? "Hide PDF" : "Open PDF" }}
-        </v-btn>
-        <div v-if="showPdf" class="mt-4">
-          <iframe
-            :src="pdfURL"
-            width="100%"
-            height="500px"
-            style="border: none"
-          ></iframe>
-        </div>
+    <v-card class="mb-4" outlined>
+      <v-card-text class="d-flex align-center flex-wrap">
+        <h1 class="text-h6 text--primary mr-4">Data upload</h1>
+        <v-spacer />
+        <span class="text-caption">{{ saveText }}</span>
       </v-card-text>
     </v-card>
-    <v-card class="mt-4">
-      <v-card-title>Specific experimental campaign type files</v-card-title>
-      <v-card-text>
-        <v-select
-          v-model="selectedFile"
-          :items="fileOptions"
-          label="Choose a file"
-          dense
-          outlined
-        ></v-select>
-        <v-btn
-          :disabled="!selectedFile"
-          color="primary"
-          class="mt-2"
-          @click="downloadFile"
-        >
-          Download ZIP
-        </v-btn>
-      </v-card-text>
-    </v-card>
-    <v-card class="mt-4">
-      <v-card-title>Dataset checker</v-card-title>
-      <v-card-text>
-        <v-file-input
-          v-model="experimentZip.file"
-          chips
-          show-size
-          accept=".zip"
-          label="Upload experiment ZIP"
-          :disabled="experimentZip.loading"
-          :loading="experimentZip.loading"
-          color="secondary"
-          @change="changeExperimentZip"
-        />
-        <template v-if="experimentCheckResult.success !== null">
-          <template v-if="experimentCheckResult.success">
-            <v-alert type="success">
-              Dataset validation passed <br />
-              {{ countWarnings }} {{ "warning" | pluralize(countWarnings) }}.
-              <br />
-              You can send your dataset for integration
-              <v-btn outlined small @click="handleIntegrationRequest">
-                here
+
+    <v-alert v-if="isOpenElsewhere" type="warning" text>
+      This upload is now open in another tab. This tab does not save any more.
+      <v-btn class="ml-2" small depressed @click="reload">Continue here</v-btn>
+    </v-alert>
+    <v-alert v-else-if="startError" type="error" text>
+      {{ startError }}
+      <v-btn class="ml-2" small depressed @click="start">Try again</v-btn>
+    </v-alert>
+    <div v-else-if="!isReady" class="text-center pa-8">
+      <v-progress-circular indeterminate color="primary" />
+    </div>
+    <template v-else>
+      <v-alert v-if="saveError" type="error" dense text>
+        Your last answers are not saved: {{ saveError }}
+      </v-alert>
+      <v-alert v-if="actionError" type="error" dense text>
+        {{ actionError }}
+      </v-alert>
+
+      <v-stepper :value="step">
+        <v-stepper-header>
+          <v-stepper-step
+            :step="1"
+            :complete="experimentErrors === 0"
+            class="step"
+            @click="goToStep(1)"
+          >
+            Experiment
+            <small>{{ describeErrors(experimentErrors) }}</small>
+          </v-stepper-step>
+          <v-divider />
+          <v-stepper-step
+            :step="2"
+            :complete="specimenErrors === 0"
+            class="step"
+            @click="goToStep(2)"
+          >
+            Specimens and data files
+            <small>{{ describeErrors(specimenErrors) }}</small>
+          </v-stepper-step>
+          <v-divider />
+          <v-stepper-step :step="3" class="step" @click="goToStep(3)">
+            Review and submit
+          </v-stepper-step>
+        </v-stepper-header>
+
+        <v-stepper-items>
+          <v-stepper-content :step="1">
+            <p class="text-body-2">
+              Tell us about the experiment. The fields marked * are required.
+            </p>
+            <intake-form
+              ref="experimentForm"
+              form-ref="experiment"
+              :fields="vocabulary.experiment_fields"
+              :visible-keys="formState.visible_experiment_fields"
+              :required-keys="formState.required_experiment_fields"
+            />
+            <div class="d-flex mt-4">
+              <clear-form-button
+                form-ref="experiment"
+                target="the experiment form"
+              />
+              <v-spacer />
+              <v-btn color="primary" depressed @click="goToStep(2)">
+                Next: specimens
+                <v-icon right>mdi-chevron-right</v-icon>
               </v-btn>
-            </v-alert>
-            <v-alert
-              v-if="integrationResult && integrationResult.success"
-              type="success"
-              class="mt-4"
-            >
-              Email sent
-            </v-alert>
-            <v-alert
-              v-else-if="integrationResult && !integrationResult.success"
-              type="error"
-              class="mt-4"
-            >
-              {{ integrationResult.message || "Failed to send email." }}
-            </v-alert>
-          </template>
-          <template v-else>
-            <v-alert type="error">
-              Dataset validation failed<br />
-              {{ countWarnings }} {{ "warning" | pluralize(countWarnings) }},
-              {{ countErrors }} {{ "error" | pluralize(countErrors) }}. <br />
-              Please fix it according to the explained rules in the guide and in
-              the specific experimental campaign files.
-              <br />
-              Test your dataset again after fixing it.
-            </v-alert>
-          </template>
-          <div class="caption output">
-            <div
-              v-for="(linesEntry, index) in experimentCheckResult.output"
-              :key="index"
-              :class="outputClasses[linesEntry.prefix]"
-            >
-              <div v-for="(line, index2) in linesEntry.lines" :key="index2">
-                <span v-for="n in linesEntry.indent" :key="n">
-                  &nbsp;&nbsp;&nbsp;
-                </span>
-                {{ linesEntry.prefix }}{{ line }}
-              </div>
             </div>
-          </div>
-        </template>
-      </v-card-text>
-    </v-card>
+          </v-stepper-content>
+
+          <v-stepper-content :step="2">
+            <p class="text-body-2">
+              Add each specimen that you tested, with its form and its data
+              file.
+            </p>
+            <v-row>
+              <v-col cols="12" md="4">
+                <specimen-list />
+              </v-col>
+              <v-col cols="12" md="8">
+                <v-alert v-if="!selected" type="info" text>
+                  Add at least one specimen.
+                </v-alert>
+                <!-- The key gives a new form to each specimen, with its sections open. -->
+                <div v-else :key="selected.id">
+                  <specimen-file ref="specimenFile" :specimen="selected" />
+                  <intake-form
+                    ref="specimenForm"
+                    :form-ref="selected.id"
+                    :fields="vocabulary.specimen_fields"
+                    :visible-keys="formState.visible_specimen_fields"
+                    :required-keys="formState.required_specimen_fields"
+                  />
+                  <clear-form-button
+                    class="mt-4"
+                    :form-ref="selected.id"
+                    target="the form of this specimen"
+                  />
+                </div>
+              </v-col>
+            </v-row>
+            <div class="d-flex mt-4">
+              <v-btn outlined @click="goToStep(1)">
+                <v-icon left>mdi-chevron-left</v-icon>
+                Back
+              </v-btn>
+              <v-spacer />
+              <v-btn color="primary" depressed @click="goToStep(3)">
+                Next: review
+                <v-icon right>mdi-chevron-right</v-icon>
+              </v-btn>
+            </div>
+          </v-stepper-content>
+
+          <v-stepper-content :step="3">
+            <!-- Created at each visit, so the checks run again. -->
+            <review-step v-if="step === 3" @back="goToStep(2)" @edit="edit" />
+          </v-stepper-content>
+        </v-stepper-items>
+      </v-stepper>
+    </template>
   </v-container>
 </template>
 
 <script>
-import axios from "axios";
+import ClearFormButton from "@/components/intake/ClearFormButton.vue";
+import IntakeForm from "@/components/intake/IntakeForm.vue";
+import ReviewStep from "@/components/intake/ReviewStep.vue";
+import SpecimenFile from "@/components/intake/SpecimenFile.vue";
+import SpecimenList from "@/components/intake/SpecimenList.vue";
+import { mapActions, mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   name: "DataUpload",
+  components: {
+    ClearFormButton,
+    IntakeForm,
+    ReviewStep,
+    SpecimenFile,
+    SpecimenList,
+  },
   data() {
-    return {
-      showPdf: false,
-      pdfURL: "/downloads/Upload_guide.pdf",
-      experimentZip: {
-        file: null,
-        loading: false,
-      },
-      experimentCheckResult: {
-        output: [],
-        success: null,
-      },
-      outputClasses: {
-        "": "grey lighten-4",
-        "(i): ": "grey lighten-4",
-        "Warning: ": "warning white--text",
-        "ERROR: ": "error white--text",
-      },
-      selectedFile: null,
-      fileOptions: [
-        { text: "Quasi static", value: "QuasiStatic" },
-        { text: "Quasi static with fracture", value: "QuasiStatic_fracture" },
-        { text: "Fatigue", value: "Fatigue" },
-        { text: "Fatigue with fracture", value: "Fatigue_fracture" },
-      ],
-      integrationResult: null, // { success, filename, recipient, message }
-    };
+    return { step: 1 };
   },
   computed: {
-    countWarnings() {
-      return this.experimentCheckResult.output.filter(
-        (linesEntry) => linesEntry.prefix === "Warning: "
-      ).length;
+    ...mapState("intake", [
+      "actionError",
+      "formState",
+      "isChanging",
+      "isOpenElsewhere",
+      "saveCount",
+      "selectedId",
+      "specimens",
+      "startError",
+      "vocabulary",
+    ]),
+    ...mapGetters("intake", ["countFindings", "isReady", "saveError"]),
+    selected() {
+      return this.specimens.find(({ id }) => id === this.selectedId);
     },
-    countErrors() {
-      return this.experimentCheckResult.output.filter(
-        (linesEntry) => linesEntry.prefix === "ERROR: "
-      ).length;
+    experimentErrors() {
+      return this.countFindings("experiment", "error");
+    },
+    specimenErrors() {
+      // Without any specimen, there is one error: add one.
+      return this.specimens.length === 0
+        ? 1
+        : this.specimens.reduce(
+            (sum, { id }) => sum + this.countFindings(id, "error"),
+            0
+          );
+    },
+    saveText() {
+      if (this.saveCount > 0 || this.isChanging) return "Saving...";
+      if (!this.isReady || this.isOpenElsewhere || this.saveError) return "";
+      return "Saved. You can continue later in this browser, within 30 days.";
     },
   },
+  created() {
+    this.start();
+  },
   methods: {
-    downloadFile() {
-      if (!this.selectedFile) return;
-
-      const zipUrl = `${
-        this.$experimentsApi.apiClient.basePath
-      }/downloads_zip?folder_name=${encodeURIComponent(this.selectedFile)}`;
-
-      const link = document.createElement("a");
-      link.href = zipUrl;
-      link.setAttribute("download", `${this.selectedFile}.zip`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+    ...mapActions("intake", ["saveAllForms", "start"]),
+    ...mapMutations("intake", ["selectSpecimen", "showAllMessages"]),
+    // Reads the latest answers again, and stops the other tab.
+    reload() {
+      window.location.reload();
     },
-    changeExperimentZip() {
-      this.experimentCheckResult = {
-        output: [],
-        success: null,
-      };
-      if (this.experimentZip.file === null) {
-        return false;
-      }
-      this.experimentZip.loading = true;
-      const formData = new FormData();
-      formData.append("file", this.experimentZip.file);
-      axios
-        .post(
-          `${this.$experimentsApi.apiClient.basePath}/experiments/data_preprocess_check`,
-          formData,
-          {
-            headers: {
-              "Content-Type": "multipart/form-data",
-            },
-          }
-        )
-        .then((response) => {
-          if (response.data instanceof Object) {
-            return response.data;
-          } else {
-            throw new Error(
-              "Error parsing data received from " + response.config.url
-            );
-          }
-        })
-        .then((data) => {
-          this.experimentCheckResult = {
-            output: data.output,
-            success: data.success,
-          };
-          this.experimentZip.loading = false;
-        })
-        .catch(() => {
-          this.experimentZip.loading = false;
-        });
-      return true;
+    describeErrors(count) {
+      return count === 0 ? "Complete" : `${count} to fix`;
     },
-    async handleIntegrationRequest() {
-      if (!this.experimentZip.file) return;
-      const formData = new FormData();
-      formData.append("file", this.experimentZip.file);
-      try {
-        const response = await axios.post(
-          `${this.$experimentsApi.apiClient.basePath}/experiments/integrate_dataset`,
-          formData,
-          { headers: { "Content-Type": "multipart/form-data" } }
-        );
-
-        // Salvo il risultato per mostrare il v-alert persistente in pagina
-        this.integrationResult = response?.data || { success: true };
-
-        // Mantengo anche il toast rapido
-        this.$toast?.success("Email sent successfully.");
-      } catch (err) {
-        this.integrationResult = {
-          success: false,
-          message: err?.response?.data?.detail || "Failed to send email.",
-        };
-        this.$toast?.error("Failed to send email.");
+    // The user can always go back, but a step must be correct before the next one.
+    async goToStep(step) {
+      await this.saveAllForms();
+      if (step > 1 && this.experimentErrors > 0) return this.showStepErrors(1);
+      if (step > 2 && this.specimenErrors > 0) return this.showStepErrors(2);
+      // After a failed save, stay here: the message is at the top of the page.
+      if (!this.saveError) this.step = step;
+      window.scrollTo({ top: 0 });
+    },
+    async showStepErrors(step) {
+      this.step = step;
+      const ids = this.specimens.map(({ id }) => id);
+      (step === 1 ? ["experiment"] : ids).forEach(this.showAllMessages);
+      if (step === 2) {
+        const wrong = ids.find((id) => this.countFindings(id, "error") > 0);
+        if (!wrong) return;
+        this.selectSpecimen(wrong);
       }
+      await this.$nextTick();
+      if (step === 1) this.$refs.experimentForm.focusFirstError();
+      else if (!(await this.$refs.specimenForm.focusFirstError()))
+        this.$refs.specimenFile.showProblems();
+    },
+    edit(formRef) {
+      if (formRef === "experiment") return this.goToStep(1);
+      this.selectSpecimen(formRef);
+      return this.goToStep(2);
     },
   },
 };
 </script>
 
 <style scoped>
-a {
-  color: inherit;
-}
-.output {
-  height: 30vh;
-  overflow-y: scroll;
-}
-iframe {
-  border-radius: 6px;
+.step {
+  cursor: pointer;
 }
 </style>

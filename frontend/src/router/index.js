@@ -17,10 +17,6 @@ const TestsDashboard = () =>
   );
 const DataUpload = () =>
   import(/* webpackChunkName: "data_upload" */ "../views/DataUpload.vue");
-const NewDataUpload = () =>
-  import(
-    /* webpackChunkName: "new_data_upload" */ "../views/NewDataUpload.vue"
-  );
 
 const CCFatigueAnalysis = () =>
   import(
@@ -80,12 +76,6 @@ const routes = [
     path: "/material_database/data_upload",
     name: "DataUpload",
     component: DataUpload,
-  },
-  // Temporary address, not in the menu: this page will replace the previous one.
-  {
-    path: "/material_database/new_data_upload",
-    name: "NewDataUpload",
-    component: NewDataUpload,
   },
   {
     path: "/ccfatigue_analysis",
