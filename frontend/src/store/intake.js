@@ -64,7 +64,7 @@ export default {
     vocabulary: null, // the fields, their choices and the units
     draftId: null,
     startError: "",
-    specimens: [], // { id, fileName }, in the order of the page
+    specimens: [], // { id, fileName, cellEdits }, in the order of the page
     selectedId: null, // the specimen that the page shows
     // The form of the experiment is forms.experiment, the others are forms[specimen id].
     forms: {},
@@ -73,6 +73,7 @@ export default {
     fieldDimensions: {}, // the kind of unit of each field of the experiment
     saveCount: 0, // the number of saves in progress
     saveErrors: {}, // for each form that is not saved, the reason
+    isChanging: false, // a change of the specimens or of a file is in progress
     actionError: "", // why the last change of the specimens or of a file failed
   }),
 
@@ -149,6 +150,7 @@ export default {
       state.specimens = draft.specimens.map((specimen) => ({
         id: specimen.specimen_id,
         fileName: specimen.data_file?.original_filename ?? "",
+        cellEdits: specimen.cell_edits,
       }));
       if (!ids.includes(state.selectedId)) state.selectedId = ids[0] ?? null;
     },
@@ -193,6 +195,10 @@ export default {
       if (error && state.forms[formRef])
         Vue.set(state.saveErrors, formRef, error);
       else Vue.delete(state.saveErrors, formRef);
+    },
+
+    setChanging(state, isChanging) {
+      state.isChanging = isChanging;
     },
 
     setActionError(state, message) {
@@ -369,22 +375,57 @@ export default {
       });
     },
 
-    saveDataFile({ state, commit, dispatch }, { id, file }) {
+    saveDataFile({ state, dispatch }, { id, file }) {
+      return dispatch("changeData", {
+        id,
+        send: (api) => api.saveDataFile(state.draftId, id, file),
+      });
+    },
+
+    // override: { concept_key, unit } or { is_ignored }. Empty: remove the correction.
+    correctColumn({ state, dispatch }, { id, columnIndex, override }) {
+      return dispatch("changeData", {
+        id,
+        send: (api) =>
+          api.correctColumn(state.draftId, id, columnIndex, override),
+      });
+    },
+
+    correctCells({ state, dispatch }, { id, newValues }) {
+      return dispatch("changeData", {
+        id,
+        send: (api) => api.correctCells(state.draftId, id, newValues),
+      });
+    },
+
+    // Changes the file of a specimen or its corrections, then checks it again.
+    changeData({ commit, dispatch }, { id, send }) {
       return dispatch("tryAction", async (api) => {
-        const draft = await api.saveDataFile(state.draftId, id, file);
-        commit("setSpecimens", draft);
+        commit("setSpecimens", await send(api));
         await dispatch("checkSpecimen", id);
       });
+    },
+
+    async getRows({ state, commit }, { id, firstRow, lastRow }) {
+      const api = this._vm.$intakeApi;
+      try {
+        return await api.getRows(state.draftId, id, firstRow, lastRow);
+      } catch (error) {
+        commit("setActionError", describeError(error));
+        return null;
+      }
     },
 
     // Runs a change of the draft, and shows the reason if it fails.
     async tryAction({ commit }, action) {
       commit("setActionError", "");
+      commit("setChanging", true);
       try {
         await action(this._vm.$intakeApi);
       } catch (error) {
         commit("setActionError", describeError(error));
       }
+      commit("setChanging", false);
     },
 
     async checkSpecimen({ state, commit }, id) {

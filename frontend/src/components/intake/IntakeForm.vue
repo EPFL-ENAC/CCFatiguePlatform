@@ -5,15 +5,7 @@
 -->
 <template>
   <div>
-    <v-alert
-      v-for="{ message, severity, suggestion } in hiddenFieldFindings"
-      :key="message"
-      :type="severity"
-      dense
-      text
-    >
-      {{ message }} {{ suggestion }}
-    </v-alert>
+    <finding-alerts :findings="hiddenFieldFindings" />
     <v-expansion-panels :value="openPanels" multiple @change="rememberClosed">
       <v-expansion-panel v-for="section in sections" :key="section.title">
         <v-expansion-panel-header>
@@ -71,6 +63,7 @@
 </template>
 
 <script>
+import FindingAlerts from "@/components/intake/FindingAlerts.vue";
 import IntakeField from "@/components/intake/IntakeField.vue";
 import { mapActions, mapGetters } from "vuex";
 
@@ -93,7 +86,7 @@ const OPENING_TIME_MS = 300;
 
 export default {
   name: "IntakeForm",
-  components: { IntakeField },
+  components: { FindingAlerts, IntakeField },
   props: {
     // The name of the form in the store: "experiment" or the id of a specimen.
     formRef: { type: String, required: true },

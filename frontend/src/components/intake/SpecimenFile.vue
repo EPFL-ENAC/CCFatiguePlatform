@@ -6,7 +6,7 @@
   <div class="mb-6">
     <div class="d-flex align-center flex-wrap">
       <v-btn
-        :loading="isSending"
+        :loading="isChanging"
         color="primary"
         outlined
         @click="$refs.fileInput.click()"
@@ -29,35 +29,40 @@
     </div>
     <v-alert v-if="summary" :type="summary.type" class="mt-2" dense text>
       {{ summary.text }}
+      <v-btn class="ml-2" small outlined @click="isDialogOpen = true">
+        {{ summary.type === "success" ? "See the data" : "Correct the data" }}
+      </v-btn>
     </v-alert>
-    <v-alert
-      v-for="{ message, severity, suggestion } in fileFindings"
-      :key="message"
-      :type="severity"
-      class="mt-2"
-      dense
-      text
-    >
-      {{ message }} {{ suggestion }}
-    </v-alert>
+    <finding-alerts class="mt-2" :findings="fileFindings" />
+    <data-dialog
+      v-model="isDialogOpen"
+      :specimen="specimen"
+      :file-findings="fileFindings"
+    />
   </div>
 </template>
 
 <script>
+import DataDialog from "@/components/intake/DataDialog.vue";
+import FindingAlerts from "@/components/intake/FindingAlerts.vue";
+import { mapState } from "vuex";
+
 export default {
   name: "SpecimenFile",
+  components: { DataDialog, FindingAlerts },
   props: {
     specimen: { type: Object, required: true },
   },
   data() {
-    return { isSending: false };
+    return { isDialogOpen: false };
   },
   computed: {
+    ...mapState("intake", ["forms", "isChanging", "vocabulary"]),
     extensions() {
-      return this.$store.state.intake.vocabulary.file_extensions;
+      return this.vocabulary.file_extensions;
     },
     record() {
-      return this.$store.state.intake.forms[this.specimen.id];
+      return this.forms[this.specimen.id];
     },
     // What concerns the whole file. A new specimen is not red: "no data file" waits.
     fileFindings() {
@@ -103,12 +108,12 @@ export default {
       // So that the user can choose the same file again, after a correction.
       event.target.value = "";
       if (!file) return;
-      this.isSending = true;
       await this.$store.dispatch("intake/saveDataFile", {
         id: this.specimen.id,
         file,
       });
-      this.isSending = false;
+      // The user corrects the problems at once.
+      this.isDialogOpen = ["error", "warning"].includes(this.summary?.type);
     },
   },
 };

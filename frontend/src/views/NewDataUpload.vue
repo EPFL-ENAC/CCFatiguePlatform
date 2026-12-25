@@ -134,6 +134,7 @@ export default {
     ...mapState("intake", [
       "actionError",
       "formState",
+      "isChanging",
       "saveCount",
       "selectedId",
       "specimens",
@@ -157,7 +158,7 @@ export default {
           );
     },
     saveText() {
-      if (this.saveCount > 0) return "Saving...";
+      if (this.saveCount > 0 || this.isChanging) return "Saving...";
       if (!this.isReady || this.saveError) return "";
       return "Saved. You can continue later in this browser, within 30 days.";
     },
