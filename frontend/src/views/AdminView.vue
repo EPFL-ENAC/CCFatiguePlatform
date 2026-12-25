@@ -10,6 +10,11 @@
           <v-btn small outlined @click="logOut">Log out</v-btn>
         </template>
       </v-card-text>
+      <v-tabs v-if="admin" class="px-2">
+        <v-tab :to="{ name: 'Admin' }" exact>Submissions</v-tab>
+        <v-tab :to="{ name: 'PublishedData' }">Published data</v-tab>
+        <v-tab :to="{ name: 'AdminList' }">Admins</v-tab>
+      </v-tabs>
     </v-card>
 
     <v-alert v-if="error" type="error" text>

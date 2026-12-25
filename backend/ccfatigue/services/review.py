@@ -90,16 +90,21 @@ def reject(
 def _decide(session, submission_id, admin, status, allowed, reason=None) -> Submission:
     # The lock makes a second admin wait, and then read the decision of the first one.
     submission = _find(session, submission_id, with_for_update=True)
-    if submission.status not in allowed:
-        raise HTTPException(
-            409, f"This is not possible: the submission is '{submission.status}'."
-        )
+    require_status(submission, allowed)
     submission.status = status
     submission.reviewed_at = datetime.now(timezone.utc)
     submission.reviewed_by = admin.id
     submission.rejection_reason = reason
     session.commit()
     return submission
+
+
+def require_status(submission: Submission, allowed: list[str]) -> None:
+    """Refuse an action that does not apply to the status of the submission."""
+    if submission.status not in allowed:
+        raise HTTPException(
+            409, f"This is not possible: the submission is '{submission.status}'."
+        )
 
 
 def _find(session: Session, submission_id: int, **options) -> Submission:

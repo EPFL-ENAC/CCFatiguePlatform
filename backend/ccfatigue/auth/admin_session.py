@@ -5,20 +5,16 @@ The browser keeps a random token in a cookie. The database keeps only its hash, 
 copy of the database does not open any session.
 """
 import hashlib
-import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import func
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from ccfatigue.models.database import AdminSession, UserAccount
 from ccfatigue.services.database import get_sync_session
-
-logger = logging.getLogger(__name__)
 
 COOKIE = "ccfatigue_session"
 DURATION = timedelta(hours=8)
@@ -32,22 +28,6 @@ class LoginRefusedError(Exception):
     def __init__(self, reason: str):
         super().__init__(reason)
         self.reason = reason  # "unavailable" or "not_admin"
-
-
-def add_first_admin(session: Session, email: str) -> None:
-    """Add the admin of the settings, only if there is no admin at all."""
-    email = email.strip().lower()
-    if email and session.query(UserAccount).first() is None:
-        # Two servers can start at the same time.
-        row = insert(UserAccount).values(email=email, role="admin")
-        session.execute(row.on_conflict_do_nothing())
-        session.commit()
-        logger.warning("The first admin was added from the settings.")
-
-
-def get_admin_emails(session: Session) -> list[str]:
-    """List the people to inform when a dataset arrives."""
-    return [email for email, in session.query(UserAccount.email)]
 
 
 def open_session(session: Session, response: Response, email: str) -> None:

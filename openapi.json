@@ -2461,10 +2461,320 @@
           }
         }
       }
+    },
+    "/admin/experiments": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Managed Experiments",
+        "description": "Get the published and hidden experiments",
+        "operationId": "get_managed_experiments",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Managed Experiments Admin Experiments Get",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ManagedExperiment"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/experiments/recalculate": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Recalculate All Experiments",
+        "description": "Calculate the results of all the experiments again",
+        "operationId": "recalculate_all_experiments",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecalculationReceipt"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/experiments/{experiment_id}/recalculate": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Recalculate Experiment",
+        "description": "Calculate the results of an experiment again",
+        "operationId": "recalculate_experiment",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "integer"
+            },
+            "name": "experiment_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/experiments/{experiment_id}/hide": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Hide Experiment",
+        "description": "Hide an experiment from the visitors",
+        "operationId": "hide_experiment",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "integer"
+            },
+            "name": "experiment_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/experiments/{experiment_id}/show": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Show Experiment",
+        "description": "Show a hidden experiment again",
+        "operationId": "show_experiment",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "integer"
+            },
+            "name": "experiment_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/experiments/{experiment_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Delete Experiment",
+        "description": "Delete an experiment permanently",
+        "operationId": "delete_experiment",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Experiment Id",
+              "type": "integer"
+            },
+            "name": "experiment_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Admins",
+        "description": "Get the list of admins",
+        "operationId": "get_admins",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Admins Admin Users Get",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminInList"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Add Admin",
+        "description": "Add an admin",
+        "operationId": "add_admin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAdmin"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{user_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Remove Admin",
+        "description": "Remove an admin. Refused for the last one",
+        "operationId": "remove_admin",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            },
+            "name": "user_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AdminInList": {
+        "title": "AdminInList",
+        "required": [
+          "id",
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "description": "A person who can log in to the admin pages."
+      },
       "AdminModel": {
         "title": "AdminModel",
         "required": [
@@ -3720,6 +4030,69 @@
           }
         }
       },
+      "ManagedExperiment": {
+        "title": "ManagedExperiment",
+        "required": [
+          "id",
+          "submission_id",
+          "is_hidden"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "integer"
+          },
+          "is_hidden": {
+            "title": "Is Hidden",
+            "type": "boolean"
+          },
+          "researcher": {
+            "title": "Researcher",
+            "type": "string"
+          },
+          "laboratory": {
+            "title": "Laboratory",
+            "type": "string"
+          },
+          "experiment_type": {
+            "title": "Experiment Type",
+            "type": "string"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "calculated_at": {
+            "title": "Calculated At",
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A published or hidden experiment."
+      },
+      "NewAdmin": {
+        "title": "NewAdmin",
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "description": "The person to add. EPFL confirms this email at the login."
+      },
       "NewCellValue": {
         "title": "NewCellValue",
         "required": [
@@ -3995,6 +4368,23 @@
             "type": "number"
           }
         }
+      },
+      "RecalculationReceipt": {
+        "title": "RecalculationReceipt",
+        "required": [
+          "failed_ids"
+        ],
+        "type": "object",
+        "properties": {
+          "failed_ids": {
+            "title": "Failed Ids",
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "description": "The experiments that keep their old results, because of an error."
       },
       "Rejection": {
         "title": "Rejection",

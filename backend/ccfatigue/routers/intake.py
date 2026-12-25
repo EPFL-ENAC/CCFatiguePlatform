@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, UploadFi
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from ccfatigue.auth.admin_session import get_admin_emails
+from ccfatigue.auth.admin_list import get_admin_emails
 from ccfatigue.intake.drafts import draft_service
 from ccfatigue.intake.drafts.draft_messages import (
     ComparisonFeedback,

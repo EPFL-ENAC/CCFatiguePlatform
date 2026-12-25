@@ -27,7 +27,7 @@
             </template>
           </p>
           <p v-if="submission.reviewed_at">
-            Decision of {{ submission.reviewed_by }} on
+            Decision of {{ submission.reviewed_by || "a former admin" }} on
             {{ formatDate(submission.reviewed_at) }}
           </p>
           <p v-if="submission.rejection_reason" class="reason">
@@ -35,7 +35,16 @@
           </p>
           <v-alert v-if="submission.status === 'failed'" type="error" text>
             The results could not be calculated. The logs of the server contain
-            the error. This dataset cannot be approved.
+            the error. After a correction of the code, calculate them again.
+            <v-btn
+              class="ml-2"
+              small
+              depressed
+              :loading="isCalculating"
+              @click="recalculate"
+            >
+              Calculate again
+            </v-btn>
           </v-alert>
           <v-btn
             v-else
@@ -50,11 +59,11 @@
             v-if="submission.status !== 'failed'"
             color="primary"
             depressed
-            @click="openDialog('approve')"
+            @click="$refs.approve.open()"
           >
             Approve
           </v-btn>
-          <v-btn color="error" outlined @click="openDialog('reject')">
+          <v-btn color="error" outlined @click="$refs.reject.open()">
             Reject
           </v-btn>
         </v-card-actions>
@@ -104,66 +113,51 @@
       <v-progress-circular indeterminate color="primary" />
     </div>
 
-    <v-dialog v-model="isDialogOpen" max-width="600" :persistent="isSending">
-      <v-card>
-        <v-card-title>
-          {{ decision === "approve" ? "Approve" : "Reject" }} this dataset?
-        </v-card-title>
-        <v-card-text>
-          <p v-if="decision === 'approve'">
-            It will be visible on the website immediately.
-          </p>
-          <v-textarea
-            v-else
-            v-model="reason"
-            label="Reason, sent to the uploader by email"
-            :counter="5000"
-            autofocus
-            outlined
-          />
-          <v-alert v-if="dialogError" type="error" text>
-            {{ dialogError }}
-          </v-alert>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn text :disabled="isSending" @click="isDialogOpen = false">
-            Cancel
-          </v-btn>
-          <v-btn
-            :color="decision === 'approve' ? 'primary' : 'error'"
-            depressed
-            :disabled="!canConfirm"
-            :loading="isSending"
-            @click="confirm"
-          >
-            {{ decision === "approve" ? "Approve" : "Reject and send" }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <confirm-dialog
+      ref="approve"
+      title="Approve this dataset?"
+      label="Approve"
+      color="primary"
+      :action="approve"
+    >
+      It will be visible on the website immediately.
+    </confirm-dialog>
+    <confirm-dialog
+      ref="reject"
+      title="Reject this dataset?"
+      label="Reject and send"
+      :action="reject"
+      :disabled="!reason.trim() || reason.length > 5000"
+    >
+      <v-textarea
+        v-model="reason"
+        label="Reason, sent to the uploader by email"
+        :counter="5000"
+        autofocus
+        outlined
+      />
+    </confirm-dialog>
   </div>
 </template>
 
 <script>
+import ConfirmDialog from "@/components/admin/ConfirmDialog.vue";
 import SubmissionStatus from "@/components/admin/SubmissionStatus.vue";
 import ExperimentSpecifications from "@/components/ExperimentSpecifications.vue";
 import { describeError } from "@/utils/describeError";
+import { formatDate } from "@/utils/formatDate";
 
 export default {
   name: "SubmissionReview",
-  components: { ExperimentSpecifications, SubmissionStatus },
+  components: { ConfirmDialog, ExperimentSpecifications, SubmissionStatus },
   props: {
     submissionId: { type: Number, required: true },
   },
   data() {
     return {
-      decision: "approve", // or "reject"
-      dialogError: "",
       error: "",
-      isDialogOpen: false,
+      isCalculating: false,
       isEmailLost: false,
-      isSending: false,
       reason: "",
       submission: null,
     };
@@ -173,10 +167,6 @@ export default {
       return ["waiting for approval", "failed"].includes(
         this.submission.status
       );
-    },
-    canConfirm() {
-      const size = this.reason.trim().length;
-      return this.decision === "approve" || (size > 0 && size <= 5000);
     },
     // What the backend understood of each file, in the order of the specimens.
     summaries() {
@@ -227,30 +217,29 @@ export default {
         this.error = describeError(error);
       }
     },
-    openDialog(decision) {
-      this.decision = decision;
-      this.dialogError = "";
-      this.isDialogOpen = true;
+    async approve() {
+      await this.$adminApi.approveSubmission(this.submissionId);
+      await this.load();
     },
-    async confirm() {
-      this.isSending = true;
-      this.dialogError = "";
+    async reject() {
+      const receipt = await this.$adminApi.rejectSubmission(this.submissionId, {
+        reason: this.reason,
+      });
+      this.isEmailLost = !receipt.is_email_sent;
+      await this.load();
+    },
+    async recalculate() {
+      this.error = "";
+      this.isCalculating = true;
       try {
-        if (this.decision === "approve") {
-          await this.$adminApi.approveSubmission(this.submissionId);
-        } else {
-          const receipt = await this.$adminApi.rejectSubmission(
-            this.submissionId,
-            { reason: this.reason }
-          );
-          this.isEmailLost = !receipt.is_email_sent;
-        }
-        this.isDialogOpen = false;
+        await this.$adminApi.recalculateExperiment(
+          this.submission.experiment.id
+        );
         await this.load();
       } catch (error) {
-        this.dialogError = describeError(error);
+        this.error = describeError(error);
       }
-      this.isSending = false;
+      this.isCalculating = false;
     },
     describeColumn({ status, concept_key: key, unit_symbol: unit }) {
       if (status === "ignored") return "not used";
@@ -263,12 +252,7 @@ export default {
       const api = process.env.VUE_APP_API_URL;
       return `${api}admin/submissions/${this.submissionId}/files/${id}`;
     },
-    formatDate(date) {
-      return date.toLocaleString("fr-CH", {
-        dateStyle: "short",
-        timeStyle: "short",
-      });
-    },
+    formatDate,
   },
 };
 </script>

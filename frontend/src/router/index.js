@@ -28,6 +28,12 @@ const SubmissionList = () =>
   import(
     /* webpackChunkName: "admin" */ "../components/admin/SubmissionList.vue"
   );
+const PublishedData = () =>
+  import(
+    /* webpackChunkName: "admin" */ "../components/admin/PublishedData.vue"
+  );
+const AdminList = () =>
+  import(/* webpackChunkName: "admin" */ "../components/admin/AdminList.vue");
 const SubmissionReview = () =>
   import(
     /* webpackChunkName: "admin" */ "../components/admin/SubmissionReview.vue"
@@ -98,6 +104,12 @@ const routes = [
     component: AdminView,
     children: [
       { path: "", name: "Admin", component: SubmissionList },
+      {
+        path: "published_data",
+        name: "PublishedData",
+        component: PublishedData,
+      },
+      { path: "admins", name: "AdminList", component: AdminList },
       {
         path: "submissions/:id",
         name: "SubmissionReview",

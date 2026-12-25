@@ -5,11 +5,14 @@ from fastapi_pagination import add_pagination
 from sqlalchemy.orm import Session
 
 from ccfatigue import __name__, __version__
-from ccfatigue.auth.admin_session import LoginRefusedError, add_first_admin
+from ccfatigue.auth.admin_list import add_first_admin
+from ccfatigue.auth.admin_session import LoginRefusedError
 from ccfatigue.config import settings
 from ccfatigue.intake.drafts.draft_service import DraftError
 from ccfatigue.routers import (
+    admin_experiments,
     admin_submissions,
+    admin_users,
     analysis,
     auth,
     experiments,
@@ -47,6 +50,8 @@ app.include_router(analysis.router)
 app.include_router(intake.router)
 app.include_router(auth.router)
 app.include_router(admin_submissions.router)
+app.include_router(admin_experiments.router)
+app.include_router(admin_users.router)
 app.add_exception_handler(DraftError, intake.answer_draft_error)
 app.add_exception_handler(LoginRefusedError, auth.answer_login_refused)
 app.add_exception_handler(Exception, answer_unexpected_error)

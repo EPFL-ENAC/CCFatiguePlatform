@@ -1,66 +1,14 @@
 """Tests of the review of a submission, in a temporary database and folder."""
-import json
 
 import pytest
-from fastapi import FastAPI
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from ccfatigue.auth.admin_session import require_admin
 from ccfatigue.intake.drafts import draft_service
-from ccfatigue.models.database import DataFile, Experiment, Submission, UserAccount
-from ccfatigue.routers import admin_submissions, intake
-from ccfatigue.services import emails
-from ccfatigue.services.database import get_session, get_sync_session
+from ccfatigue.models.database import DataFile, Experiment, Submission
+from ccfatigue.routers import admin_experiments, admin_submissions, admin_users
 from conftest import send_raw_request
 from test_submission import FILE, make_draft
 
 LIST = "/admin/submissions"
-
-
-@pytest.fixture
-def sent(monkeypatch):
-    """Remember the emails instead of sending them."""
-    sent = []
-
-    def send(recipients, subject, text):
-        sent.append((recipients, text))
-        return True
-
-    monkeypatch.setattr(emails, "_send", send)
-    return sent
-
-
-@pytest.fixture
-def app(session, async_engine):
-    """Give the routes of the admins and of the upload."""
-    app = FastAPI()
-    app.include_router(admin_submissions.router)
-    app.include_router(intake.router)
-
-    async def open_async_session():
-        async with AsyncSession(async_engine) as async_session:
-            yield async_session
-
-    app.dependency_overrides[get_sync_session] = lambda: session
-    app.dependency_overrides[get_session] = open_async_session
-    return app
-
-
-@pytest.fixture
-def call(app, session):
-    """Give a function that sends the requests of an admin."""
-    admin = UserAccount(email="admin@example.org", role="admin")
-    session.add(admin)
-    session.commit()
-    app.dependency_overrides[require_admin] = lambda: admin
-
-    def call(method, path, body=None):
-        content = b"" if body is None else json.dumps(body).encode()
-        headers = {"content-type": "application/json"}
-        status, _, answer = send_raw_request(app, method, path, headers, "", content)
-        return status, json.loads(answer) if answer else None
-
-    return call
 
 
 @pytest.fixture
@@ -71,10 +19,12 @@ def path(session, call, sent):
 
 
 def test_a_visitor_is_refused_everywhere(app):
-    routes = admin_submissions.router.routes
-    assert len(routes) == 6
+    routers = admin_submissions, admin_experiments, admin_users
+    routes = [route for module in routers for route in module.router.routes]
+    assert len(routes) == 15
+    ids = ("submission_id", "test_id", "file_id", "experiment_id", "user_id")
     for route in routes:
-        path = route.path.format(submission_id=1, test_id=1, file_id=1)
+        path = route.path.format(**dict.fromkeys(ids, 1))
         [method] = route.methods
         assert send_raw_request(app, method, path, {})[0] == 401, path
 

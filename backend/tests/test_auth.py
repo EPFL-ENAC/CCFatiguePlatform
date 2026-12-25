@@ -8,12 +8,8 @@ import pytest
 from fastapi import Depends, FastAPI
 
 from ccfatigue.auth import epfl_login
-from ccfatigue.auth.admin_session import (
-    DURATION,
-    LoginRefusedError,
-    add_first_admin,
-    require_admin,
-)
+from ccfatigue.auth.admin_list import add_first_admin
+from ccfatigue.auth.admin_session import DURATION, LoginRefusedError, require_admin
 from ccfatigue.models.database import AdminSession, UserAccount
 from ccfatigue.routers import auth
 from ccfatigue.services.database import get_sync_session

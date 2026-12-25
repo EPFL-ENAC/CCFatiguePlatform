@@ -150,3 +150,62 @@ def get(async_engine):
     app.dependency_overrides[get_session] = session
 
     return lambda path, query="": send_request(app, "GET", path, query)
+
+
+@pytest.fixture
+def sent(monkeypatch):
+    """Remember the emails instead of sending them."""
+    from ccfatigue.services import emails
+
+    sent = []
+
+    def send(recipients, subject, text):
+        sent.append((recipients, text))
+        return True
+
+    monkeypatch.setattr(emails, "_send", send)
+    return sent
+
+
+@pytest.fixture
+def app(session, async_engine):
+    """Give the routes of the admins and of the upload."""
+    from ccfatigue.routers import (
+        admin_experiments,
+        admin_submissions,
+        admin_users,
+        intake,
+    )
+    from ccfatigue.services.database import get_session, get_sync_session
+
+    app = FastAPI()
+    for module in (admin_submissions, admin_experiments, admin_users, intake):
+        app.include_router(module.router)
+
+    async def open_async_session():
+        async with AsyncSession(async_engine) as async_session:
+            yield async_session
+
+    app.dependency_overrides[get_sync_session] = lambda: session
+    app.dependency_overrides[get_session] = open_async_session
+    return app
+
+
+@pytest.fixture
+def call(app, session):
+    """Give a function that sends the requests of an admin."""
+    from ccfatigue.auth.admin_session import require_admin
+    from ccfatigue.models.database import UserAccount
+
+    admin = UserAccount(email="admin@example.org", role="admin")
+    session.add(admin)
+    session.commit()
+    app.dependency_overrides[require_admin] = lambda: admin
+
+    def call(method, path, body=None):
+        content = b"" if body is None else json.dumps(body).encode()
+        headers = {"content-type": "application/json"}
+        status, _, answer = send_raw_request(app, method, path, headers, "", content)
+        return status, json.loads(answer) if answer else None
+
+    return call

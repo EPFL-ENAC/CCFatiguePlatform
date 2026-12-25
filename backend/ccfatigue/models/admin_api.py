@@ -49,3 +49,40 @@ class RejectionReceipt(BaseModel):
     """If the email was not sent, the admin must write to the uploader."""
 
     is_email_sent: bool
+
+
+class ManagedExperiment(BaseModel):
+    """A published or hidden experiment."""
+
+    id: int
+    submission_id: int
+    is_hidden: bool
+    researcher: str | None
+    laboratory: str | None
+    experiment_type: str | None
+    date: str | None
+    calculated_at: datetime | None  # the oldest result of its specimens
+
+
+class RecalculationReceipt(BaseModel):
+    """The experiments that keep their old results, because of an error."""
+
+    failed_ids: list[int]
+
+
+class AdminInList(BaseModel):
+    """A person who can log in to the admin pages."""
+
+    id: int
+    email: str
+    name: str | None
+
+    class Config:
+        orm_mode = True
+
+
+class NewAdmin(BaseModel):
+    """The person to add. EPFL confirms this email at the login."""
+
+    email: str
+    name: str | None

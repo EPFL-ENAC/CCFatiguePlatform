@@ -12,6 +12,9 @@
  */
 
 import ApiClient from "../ApiClient";
+import AdminInList from "../model/AdminInList";
+import ManagedExperiment from "../model/ManagedExperiment";
+import RecalculationReceipt from "../model/RecalculationReceipt";
 import RejectionReceipt from "../model/RejectionReceipt";
 import SubmissionDetail from "../model/SubmissionDetail";
 import SubmissionSummary from "../model/SubmissionSummary";
@@ -31,6 +34,60 @@ export default class AdminApi {
    */
   constructor(apiClient) {
     this.apiClient = apiClient || ApiClient.instance;
+  }
+
+  /**
+   * Add Admin
+   * Add an admin
+   * @param {module:model/NewAdmin} newAdmin
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+   */
+  addAdminWithHttpInfo(newAdmin) {
+    let postBody = newAdmin;
+    // verify the required parameter 'newAdmin' is set
+    if (newAdmin === undefined || newAdmin === null) {
+      throw new Error(
+        "Missing the required parameter 'newAdmin' when calling addAdmin"
+      );
+    }
+
+    let pathParams = {};
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = ["application/json"];
+    let accepts = ["application/json"];
+    let returnType = null;
+    return this.apiClient.callApi(
+      "/admin/users",
+      "POST",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Add Admin
+   * Add an admin
+   * @param {module:model/NewAdmin} newAdmin
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+   */
+  addAdmin(newAdmin) {
+    return this.addAdminWithHttpInfo(newAdmin).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
   }
 
   /**
@@ -83,6 +140,152 @@ export default class AdminApi {
    */
   approveSubmission(submissionId) {
     return this.approveSubmissionWithHttpInfo(submissionId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
+  }
+
+  /**
+   * Delete Experiment
+   * Delete an experiment permanently
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+   */
+  deleteExperimentWithHttpInfo(experimentId) {
+    let postBody = null;
+    // verify the required parameter 'experimentId' is set
+    if (experimentId === undefined || experimentId === null) {
+      throw new Error(
+        "Missing the required parameter 'experimentId' when calling deleteExperiment"
+      );
+    }
+
+    let pathParams = {
+      experiment_id: experimentId,
+    };
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = null;
+    return this.apiClient.callApi(
+      "/admin/experiments/{experiment_id}",
+      "DELETE",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Delete Experiment
+   * Delete an experiment permanently
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+   */
+  deleteExperiment(experimentId) {
+    return this.deleteExperimentWithHttpInfo(experimentId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
+  }
+
+  /**
+   * Get Admins
+   * Get the list of admins
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link Array.<module:model/AdminInList>} and HTTP response
+   */
+  getAdminsWithHttpInfo() {
+    let postBody = null;
+
+    let pathParams = {};
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = [AdminInList];
+    return this.apiClient.callApi(
+      "/admin/users",
+      "GET",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Get Admins
+   * Get the list of admins
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link Array.<module:model/AdminInList>}
+   */
+  getAdmins() {
+    return this.getAdminsWithHttpInfo().then(function (response_and_data) {
+      return response_and_data.data;
+    });
+  }
+
+  /**
+   * Get Managed Experiments
+   * Get the published and hidden experiments
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link Array.<module:model/ManagedExperiment>} and HTTP response
+   */
+  getManagedExperimentsWithHttpInfo() {
+    let postBody = null;
+
+    let pathParams = {};
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = [ManagedExperiment];
+    return this.apiClient.callApi(
+      "/admin/experiments",
+      "GET",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Get Managed Experiments
+   * Get the published and hidden experiments
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link Array.<module:model/ManagedExperiment>}
+   */
+  getManagedExperiments() {
+    return this.getManagedExperimentsWithHttpInfo().then(function (
       response_and_data
     ) {
       return response_and_data.data;
@@ -255,6 +458,164 @@ export default class AdminApi {
   }
 
   /**
+   * Hide Experiment
+   * Hide an experiment from the visitors
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+   */
+  hideExperimentWithHttpInfo(experimentId) {
+    let postBody = null;
+    // verify the required parameter 'experimentId' is set
+    if (experimentId === undefined || experimentId === null) {
+      throw new Error(
+        "Missing the required parameter 'experimentId' when calling hideExperiment"
+      );
+    }
+
+    let pathParams = {
+      experiment_id: experimentId,
+    };
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = null;
+    return this.apiClient.callApi(
+      "/admin/experiments/{experiment_id}/hide",
+      "POST",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Hide Experiment
+   * Hide an experiment from the visitors
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+   */
+  hideExperiment(experimentId) {
+    return this.hideExperimentWithHttpInfo(experimentId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
+  }
+
+  /**
+   * Recalculate All Experiments
+   * Calculate the results of all the experiments again
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link module:model/RecalculationReceipt} and HTTP response
+   */
+  recalculateAllExperimentsWithHttpInfo() {
+    let postBody = null;
+
+    let pathParams = {};
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = RecalculationReceipt;
+    return this.apiClient.callApi(
+      "/admin/experiments/recalculate",
+      "POST",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Recalculate All Experiments
+   * Calculate the results of all the experiments again
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link module:model/RecalculationReceipt}
+   */
+  recalculateAllExperiments() {
+    return this.recalculateAllExperimentsWithHttpInfo().then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
+  }
+
+  /**
+   * Recalculate Experiment
+   * Calculate the results of an experiment again
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+   */
+  recalculateExperimentWithHttpInfo(experimentId) {
+    let postBody = null;
+    // verify the required parameter 'experimentId' is set
+    if (experimentId === undefined || experimentId === null) {
+      throw new Error(
+        "Missing the required parameter 'experimentId' when calling recalculateExperiment"
+      );
+    }
+
+    let pathParams = {
+      experiment_id: experimentId,
+    };
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = null;
+    return this.apiClient.callApi(
+      "/admin/experiments/{experiment_id}/recalculate",
+      "POST",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Recalculate Experiment
+   * Calculate the results of an experiment again
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+   */
+  recalculateExperiment(experimentId) {
+    return this.recalculateExperimentWithHttpInfo(experimentId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
+  }
+
+  /**
    * Reject Submission
    * Refuse the dataset, and send the reason to the uploader
    * @param {Number} submissionId
@@ -316,5 +677,117 @@ export default class AdminApi {
         return response_and_data.data;
       }
     );
+  }
+
+  /**
+   * Remove Admin
+   * Remove an admin. Refused for the last one
+   * @param {Number} userId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+   */
+  removeAdminWithHttpInfo(userId) {
+    let postBody = null;
+    // verify the required parameter 'userId' is set
+    if (userId === undefined || userId === null) {
+      throw new Error(
+        "Missing the required parameter 'userId' when calling removeAdmin"
+      );
+    }
+
+    let pathParams = {
+      user_id: userId,
+    };
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = null;
+    return this.apiClient.callApi(
+      "/admin/users/{user_id}",
+      "DELETE",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Remove Admin
+   * Remove an admin. Refused for the last one
+   * @param {Number} userId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+   */
+  removeAdmin(userId) {
+    return this.removeAdminWithHttpInfo(userId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
+  }
+
+  /**
+   * Show Experiment
+   * Show a hidden experiment again
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing HTTP response
+   */
+  showExperimentWithHttpInfo(experimentId) {
+    let postBody = null;
+    // verify the required parameter 'experimentId' is set
+    if (experimentId === undefined || experimentId === null) {
+      throw new Error(
+        "Missing the required parameter 'experimentId' when calling showExperiment"
+      );
+    }
+
+    let pathParams = {
+      experiment_id: experimentId,
+    };
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = null;
+    return this.apiClient.callApi(
+      "/admin/experiments/{experiment_id}/show",
+      "POST",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Show Experiment
+   * Show a hidden experiment again
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}
+   */
+  showExperiment(experimentId) {
+    return this.showExperimentWithHttpInfo(experimentId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
   }
 }
