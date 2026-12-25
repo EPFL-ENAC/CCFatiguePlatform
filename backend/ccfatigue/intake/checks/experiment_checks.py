@@ -50,8 +50,8 @@ def _check_date(form: FormChecker, today: date) -> None:
         form.add_error(
             "date",
             DATE_INVALID,
-            f"'{raw}' is not a valid start month. Use YYYY-MM, between "
-            f"{MIN_YEAR}-01 and this month.",
+            f"The start month must exist, between 01/{MIN_YEAR} and this month. "
+            "Use MM/YYYY.",
         )
 
 

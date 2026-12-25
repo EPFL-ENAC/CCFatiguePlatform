@@ -24,7 +24,7 @@ SPECIMEN_FIELDS: tuple[FieldDefinition, ...] = (
         "Test date",
         "Identification",
         "date",
-        help_text="Day the specimen was tested (YYYY-MM-DD).",
+        help_text="Day the specimen was tested.",
     ),
     FieldDefinition(
         "number_of_cycles",

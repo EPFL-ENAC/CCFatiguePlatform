@@ -100,7 +100,7 @@ def _check_test_date(form: FormChecker, today: date) -> None:
         form.add_error(
             "test_date",
             TEST_DATE_INVALID,
-            f"'{raw}' is not a valid date. Use YYYY-MM-DD, and no date in the future.",
+            "The test date must exist, and cannot be in the future. Use DD/MM/YYYY.",
         )
         return
     start = parse_year_month(get_raw_value(form.experiment_answers, "date"))

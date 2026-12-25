@@ -73,7 +73,7 @@ EXPERIMENT_FIELDS: tuple[FieldDefinition, ...] = (
         "Start month of the experiment",
         "General",
         "year_month",
-        help_text="Month the experimental campaign started (YYYY-MM).",
+        help_text="Month the experimental campaign started.",
     ),
     FieldDefinition(
         "experiment_type",
