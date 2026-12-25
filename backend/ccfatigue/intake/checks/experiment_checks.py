@@ -26,6 +26,7 @@ from ccfatigue.intake.vocabulary.experiment_fields import (
 )
 
 DATE_INVALID = "DATE_INVALID"
+EMAIL_INVALID = "EMAIL_INVALID"
 RATE_OR_FREQUENCY_REQUIRED = "RATE_OR_FREQUENCY_REQUIRED"
 FIBER_VOLUME_RATIO_OUT_OF_RANGE = "FIBER_VOLUME_RATIO_OUT_OF_RANGE"
 R_RATIO_INVALID = "R_RATIO_INVALID"
@@ -34,10 +35,24 @@ AREA_DENSITY_INVALID = "AREA_DENSITY_INVALID"
 STACKING_SEQUENCE_UNREADABLE = "STACKING_SEQUENCE_UNREADABLE"
 DOI_FORMAT = "DOI_FORMAT"
 
+# Simple on purpose: only a real email can prove that an address works.
+EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+
 DOI_PATTERN = re.compile(r"10\.\d{4,9}/\S+")
 
 # "[0/90/45]", "[0/90/45]s", "[0/90]2" or "[0/90]2s", without spaces.
 BRACKETS_PATTERN = re.compile(r"\[(.*)\]\d*(?:s\d*)?", re.IGNORECASE)
+
+
+def _check_email(form: FormChecker) -> None:
+    raw = form.get_raw("uploader_email")
+    if raw is not None and not EMAIL_PATTERN.fullmatch(str(raw)):
+        form.add_error(
+            "uploader_email",
+            EMAIL_INVALID,
+            "This is not an email address.",
+            "Write it as name@example.org.",
+        )
 
 
 def _check_date(form: FormChecker, today: date) -> None:
@@ -172,6 +187,7 @@ def run_experiment_checks(answers: dict, today: date | None = None) -> list[Find
     )
     form.check_hidden()
     form.check_answers()
+    _check_email(form)
     _check_date(form, today or date.today())
     _check_rate_or_frequency(form)
     form.check_positive("loading_rate", "fatigue_frequency")

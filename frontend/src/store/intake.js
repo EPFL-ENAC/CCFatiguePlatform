@@ -83,6 +83,7 @@ export default {
     saveCount: 0, // the number of saves in progress
     saveErrors: {}, // for each form that is not saved, the reason
     isChanging: false, // a change of the specimens or of a file is in progress
+    receipt: null, // after the submission: { submission_id, has_results }
     actionError: "", // why the last change of the specimens or of a file failed
   }),
 
@@ -240,6 +241,10 @@ export default {
 
     setActionError(state, message) {
       state.actionError = message;
+    },
+
+    setReceipt(state, receipt) {
+      state.receipt = receipt;
     },
 
     applyExperimentFeedback(state, feedback) {
@@ -477,6 +482,12 @@ export default {
     checkDraft({ state, commit, dispatch }) {
       commit("setActionError", "");
       return dispatch("tryRead", (api) => api.checkDraft(state.draftId));
+    },
+
+    submitDraft({ state, commit, dispatch }) {
+      return dispatch("tryAction", async (api) => {
+        commit("setReceipt", await api.submitDraft(state.draftId));
+      });
     },
 
     // Asks something to the backend. Returns null and shows the reason if it fails.

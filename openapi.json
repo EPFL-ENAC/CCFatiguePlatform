@@ -1533,6 +1533,49 @@
         }
       }
     },
+    "/intake/drafts/{draft_id}/submit": {
+      "post": {
+        "tags": [
+          "intake"
+        ],
+        "summary": "Submit Draft",
+        "description": "Submit an upload. It stays hidden until an admin approves it",
+        "operationId": "submit_draft",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Draft Id",
+              "type": "string"
+            },
+            "name": "draft_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/intake/drafts/{draft_id}/experiment": {
       "put": {
         "tags": [
@@ -3805,6 +3848,25 @@
           }
         },
         "description": "The problems of all the specimens, in the order of the page."
+      },
+      "SubmissionReceipt": {
+        "title": "SubmissionReceipt",
+        "required": [
+          "submission_id",
+          "has_results"
+        ],
+        "type": "object",
+        "properties": {
+          "submission_id": {
+            "title": "Submission Id",
+            "type": "integer"
+          },
+          "has_results": {
+            "title": "Has Results",
+            "type": "boolean"
+          }
+        },
+        "description": "What the user knows after the submission."
       },
       "TestModel": {
         "title": "TestModel",

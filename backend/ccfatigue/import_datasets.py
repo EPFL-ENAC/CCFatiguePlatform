@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 import pandas as pd
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from ccfatigue.config import settings
@@ -27,7 +26,12 @@ from ccfatigue.models.database import (
     Submission,
     Test,
 )
-from ccfatigue.services import database, file_storage
+from ccfatigue.services import database
+from ccfatigue.services.dataset_storage import (
+    store_dataset,
+    store_measurements,
+    store_original,
+)
 from init_db import upgrade_database
 
 # Columns of the table test that have the same name in tests.csv, with spaces.
@@ -69,26 +73,13 @@ def is_imported(session: Session, name: str) -> bool:
 def import_dataset(session: Session, folder: Path) -> None:
     """Import one dataset completely, or not at all."""
     submission = Submission(status="approved")
-    tests: List[Test] = []
-    try:
-        values = read_experiment(folder)
-        experiment = find_old_experiment(session, values)
-        if experiment is None:
-            experiment = Experiment(**values, tests=read_tests(folder))
-            session.add(experiment)
-        session.add(submission)
-        # The database gives the ids, needed to name the files.
-        session.flush()
-        submission.experiment_id = experiment.id
-        tests = list(experiment.tests)
-        store_files(session, folder, submission.id, tests)
+    values = read_experiment(folder)
+    experiment = find_old_experiment(session, values)
+    if experiment is None:
+        experiment = Experiment(**values, tests=read_tests(folder))
+    with store_dataset(session, submission, experiment):
+        store_files(session, folder, submission.id, experiment.tests)
         process_experiment(session, experiment)
-        session.commit()
-    except Exception:
-        ids = submission.id, [test.id for test in tests]
-        session.rollback()
-        delete_files(*ids)
-        raise
 
 
 def find_old_experiment(session: Session, values: Dict) -> Optional[Experiment]:
@@ -216,44 +207,23 @@ def store_files(
 ) -> None:
     """Copy the files of a dataset to the file storage."""
     test_ids = {test.sequential_number: test.id for test in tests}
-
-    def add_file(kind: str, path: str, source: Path, test_id: Optional[int]) -> None:
-        session.add(
-            DataFile(
-                submission_id=submission_id,
-                test_id=test_id,
-                kind=kind,
-                path=path,
-                original_name=f"{folder.name}/{source.name}",
-            )
-        )
-
     for number, test_id in test_ids.items():
         source = folder / f"measure_{number:03d}.csv"
-        path = file_storage.save_measurements(test_id, source.read_bytes())
-        add_file("measurements", path, source, test_id)
+        name = f"{folder.name}/{source.name}"
+        store_measurements(session, submission_id, test_id, name, source.read_bytes())
 
     # The files sent by the researcher: one for each test, and the metadata.
     originals = Path(settings.data_path, "raw", folder.name).glob("*")
     for number, source in enumerate(sorted(originals), 1):
-        path = file_storage.save_original(
-            submission_id, number, source.name, source.read_bytes()
-        )
         match = re.search(r"_(\d+)\.csv$", source.name)
         test_id = test_ids.get(int(match.group(1))) if match else None
-        add_file("original upload", path, source, test_id)
-
-
-def delete_files(submission_id: Optional[int], test_ids: List[int]) -> None:
-    """Delete the files of an import that failed."""
-    if submission_id is not None:
-        file_storage.delete_submission(submission_id)
-    for test_id in test_ids:
-        file_storage.delete_test(test_id)
+        name = f"{folder.name}/{source.name}"
+        content = source.read_bytes()
+        store_original(session, submission_id, test_id, number, name, content)
 
 
 if __name__ == "__main__":
     upgrade_database()
-    with Session(create_engine(database.sync_url)) as session:
+    with Session(database.sync_engine) as session:
         names = import_datasets(session)
     print(f"{len(names)} dataset(s) imported: {', '.join(names) or 'nothing new'}")

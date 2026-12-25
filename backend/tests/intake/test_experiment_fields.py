@@ -49,6 +49,8 @@ def test_the_fields_are_the_columns_of_the_database():
     # The database keeps the first and the last name together.
     columns -= {"id", "researcher"}
     columns |= {"researcher_first_name", "researcher_last_name"}
+    # It is in the table submission, because an experiment is public.
+    columns.add("uploader_email")
     assert set(EXPERIMENT_FIELDS_BY_KEY) == columns
     assert len(EXPERIMENT_FIELDS_BY_KEY) == len(EXPERIMENT_FIELDS)
 

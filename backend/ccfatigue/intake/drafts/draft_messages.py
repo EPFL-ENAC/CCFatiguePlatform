@@ -59,6 +59,13 @@ class SpecimensFeedback(BaseModel):
     comparison: ComparisonFeedback
 
 
+class SubmissionReceipt(BaseModel):
+    """What the user knows after the submission."""
+
+    submission_id: int
+    has_results: bool
+
+
 class ExperimentFeedback(BaseModel):
     """
     The answer after a change of the experiment.

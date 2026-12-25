@@ -18,6 +18,7 @@ import Draft from "../model/Draft";
 import ExperimentFeedback from "../model/ExperimentFeedback";
 import FileRows from "../model/FileRows";
 import SpecimenFeedback from "../model/SpecimenFeedback";
+import SubmissionReceipt from "../model/SubmissionReceipt";
 
 /**
  * Intake service.
@@ -1010,5 +1011,61 @@ export default class IntakeApi {
         return response_and_data.data;
       }
     );
+  }
+
+  /**
+   * Submit Draft
+   * Submit an upload. It stays hidden until an admin approves it
+   * @param {String} draftId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link module:model/SubmissionReceipt} and HTTP response
+   */
+  submitDraftWithHttpInfo(draftId) {
+    let postBody = null;
+    // verify the required parameter 'draftId' is set
+    if (draftId === undefined || draftId === null) {
+      throw new Error(
+        "Missing the required parameter 'draftId' when calling submitDraft"
+      );
+    }
+
+    let pathParams = {
+      draft_id: draftId,
+    };
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = SubmissionReceipt;
+    return this.apiClient.callApi(
+      "/intake/drafts/{draft_id}/submit",
+      "POST",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Submit Draft
+   * Submit an upload. It stays hidden until an admin approves it
+   * @param {String} draftId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link module:model/SubmissionReceipt}
+   */
+  submitDraft(draftId) {
+    return this.submitDraftWithHttpInfo(draftId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
   }
 }

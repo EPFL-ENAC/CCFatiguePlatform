@@ -65,21 +65,21 @@
       </v-expansion-panel>
     </v-expansion-panels>
 
-    <v-alert v-if="isSubmitted" type="info" class="mt-4" text>
-      The submission is not ready on this website yet: nothing was sent. Your
-      upload stays saved.
-    </v-alert>
+    <p class="mt-4 mb-0 text-body-2">
+      After you submit, you can no longer change this upload.
+    </p>
     <div class="d-flex mt-4">
-      <v-btn outlined @click="$emit('back')">
+      <v-btn :disabled="isChanging" outlined @click="$emit('back')">
         <v-icon left>mdi-chevron-left</v-icon>
         Back
       </v-btn>
       <v-spacer />
       <v-btn
         :disabled="!report || !report.can_submit"
+        :loading="isChanging"
         color="primary"
         depressed
-        @click="isSubmitted = true"
+        @click="submit"
       >
         <v-icon left>mdi-send</v-icon>
         Submit
@@ -101,13 +101,18 @@ export default {
     return {
       report: null,
       isChecking: false,
-      isSubmitted: false,
       // All the panels start open, so that the user reads everything.
       openPanels: [],
     };
   },
   computed: {
-    ...mapState("intake", ["forms", "formState", "specimens", "vocabulary"]),
+    ...mapState("intake", [
+      "forms",
+      "formState",
+      "isChanging",
+      "specimens",
+      "vocabulary",
+    ]),
     ...mapGetters("intake", ["getFindings"]),
     items() {
       return [
@@ -145,6 +150,11 @@ export default {
       this.isChecking = true;
       this.report = await this.$store.dispatch("intake/checkDraft");
       this.isChecking = false;
+    },
+    async submit() {
+      await this.$store.dispatch("intake/submitDraft");
+      // The page shows the answer at the top.
+      window.scrollTo({ top: 0 });
     },
     getWarnings(formRef) {
       return this.getFindings(formRef).filter(

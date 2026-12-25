@@ -12,6 +12,7 @@ EXPERIMENT = {
     "laboratory": "CCLab",
     "researcher_first_name": "Ada",
     "researcher_last_name": "Lovelace",
+    "uploader_email": "ada@example.org",
     "date": "2021-03",
     "experiment_type": "QS",
     "qs_experiment_type": "tensile",

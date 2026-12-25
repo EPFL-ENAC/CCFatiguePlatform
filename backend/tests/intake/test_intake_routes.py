@@ -10,6 +10,7 @@ from fastapi import FastAPI
 
 from ccfatigue.intake.drafts import draft_service
 from ccfatigue.routers import intake
+from ccfatigue.services.database import get_sync_session
 from conftest import send_request
 
 FILE = b"Load [kN],exx [-]\n1,0.001\n2,x\n"
@@ -119,6 +120,11 @@ def test_checks(call, draft, specimen):
     status, report = call("GET", f"{draft}/check")
     assert status == 200
     assert report["can_submit"] is False
+    # The submissions have their own tests, with a database.
+    call.app.dependency_overrides[get_sync_session] = lambda: None
+    status, answer = call("POST", f"{draft}/submit")
+    assert status == 409
+    assert "still has errors" in answer["detail"]
 
 
 def test_errors(call, draft, specimen, monkeypatch):

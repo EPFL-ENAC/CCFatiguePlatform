@@ -68,6 +68,14 @@ EXPERIMENT_FIELDS: tuple[FieldDefinition, ...] = (
         "text",
         help_text="Last name of the researcher who did the experiments.",
     ),
+    # Stored with the submission, and not with the experiment, which is public.
+    FieldDefinition(
+        "uploader_email",
+        "Your email",
+        "General",
+        "text",
+        help_text="To write to you about this upload. Only the admins can see it.",
+    ),
     FieldDefinition(
         "date",
         "Start month of the experiment",
@@ -399,6 +407,7 @@ ALWAYS_REQUIRED_KEYS = {
     "laboratory",
     "researcher_first_name",
     "researcher_last_name",
+    "uploader_email",
     "date",
     "experiment_type",
     "control_mode",

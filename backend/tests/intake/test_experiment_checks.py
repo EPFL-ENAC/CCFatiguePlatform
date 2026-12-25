@@ -15,6 +15,7 @@ CORRECT_EXPERIMENT = {
     "laboratory": "CCLab",
     "researcher_first_name": "Ada",
     "researcher_last_name": "Lovelace",
+    "uploader_email": "ada@example.org",
     "date": "2021-03",
     "experiment_type": "FA",
     "fa_experiment_type": "tensile",
@@ -64,6 +65,9 @@ def test_correct_experiment(changes):
     [
         ("laboratory", None, "FIELD_REQUIRED"),
         ("laboratory", "  ", "FIELD_REQUIRED"),
+        ("uploader_email", None, "FIELD_REQUIRED"),
+        ("uploader_email", "ada.example.org", "EMAIL_INVALID"),
+        ("uploader_email", "ada@example.org, x@example.org", "EMAIL_INVALID"),
         # The database writes "Strain controlled".
         ("control_mode", "Strain Controlled", "CHOICE_NOT_ALLOWED"),
         ("control_mode", ["Load Controlled"], "CHOICE_NOT_ALLOWED"),

@@ -5,8 +5,9 @@ Each route calls one function of draft_service.py. The routes are not "async",
 because the checks of a large file take time: FastAPI then runs them aside, and the
 other visitors do not wait.
 """
-from fastapi import APIRouter, File, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Request, UploadFile
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
 
 from ccfatigue.intake.drafts import draft_service
 from ccfatigue.intake.drafts.draft_messages import (
@@ -14,11 +15,13 @@ from ccfatigue.intake.drafts.draft_messages import (
     ExperimentFeedback,
     FileRows,
     NewCellValue,
+    SubmissionReceipt,
 )
 from ccfatigue.intake.drafts.draft_models import ColumnOverride, Draft, FieldValue
 from ccfatigue.intake.findings import CheckReport, SpecimenFeedback
 from ccfatigue.intake.reading.table_reader import SUPPORTED_EXTENSIONS
 from ccfatigue.intake.vocabulary import build_vocabulary_payload
+from ccfatigue.services.database import get_sync_session
 
 router = APIRouter(
     prefix="/intake",
@@ -69,6 +72,14 @@ def check_draft(draft_id: str):
     Run all the checks, and tell if the upload can be submitted
     """
     return draft_service.check_draft(draft_id)
+
+
+@router.post(f"{DRAFT}/submit", response_model=SubmissionReceipt)
+def submit_draft(draft_id: str, session: Session = Depends(get_sync_session)):
+    """
+    Submit an upload. It stays hidden until an admin approves it
+    """
+    return draft_service.submit_draft(session, draft_id)
 
 
 @router.put(f"{DRAFT}/experiment", response_model=ExperimentFeedback)

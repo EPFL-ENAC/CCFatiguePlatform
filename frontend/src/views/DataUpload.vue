@@ -17,6 +17,20 @@
       This upload is now open in another tab. This tab does not save any more.
       <v-btn class="ml-2" small depressed @click="reload">Continue here</v-btn>
     </v-alert>
+    <v-alert v-else-if="receipt" type="success" text>
+      <p>
+        Thank you! We received your dataset. Its number is
+        {{ receipt.submission_id }}.
+      </p>
+      <p v-if="receipt.has_results">
+        An admin will read it before it appears on the website.
+      </p>
+      <p v-else>
+        We could not calculate its results, so an admin will look at the
+        problem. You do not need to send it again.
+      </p>
+      <v-btn small depressed @click="reload">Start a new upload</v-btn>
+    </v-alert>
     <v-alert v-else-if="startError" type="error" text>
       {{ startError }}
       <v-btn class="ml-2" small depressed @click="start">Try again</v-btn>
@@ -164,6 +178,7 @@ export default {
       "formState",
       "isChanging",
       "isOpenElsewhere",
+      "receipt",
       "saveCount",
       "selectedId",
       "specimens",
@@ -188,7 +203,8 @@ export default {
     },
     saveText() {
       if (this.saveCount > 0 || this.isChanging) return "Saving...";
-      if (!this.isReady || this.isOpenElsewhere || this.saveError) return "";
+      if (!this.isReady || this.isOpenElsewhere || this.receipt) return "";
+      if (this.saveError) return "";
       return "Saved. You can continue later in this browser, within 30 days.";
     },
   },
@@ -198,7 +214,8 @@ export default {
   methods: {
     ...mapActions("intake", ["saveAllForms", "start"]),
     ...mapMutations("intake", ["selectSpecimen", "showAllMessages"]),
-    // Reads the latest answers again, and stops the other tab.
+    // Reads the latest answers again, and stops the other tab. After a submission, there
+    // is no draft any more: this starts a new one.
     reload() {
       window.location.reload();
     },

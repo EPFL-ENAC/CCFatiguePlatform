@@ -6,6 +6,8 @@ from contextlib import contextmanager
 from typing import Iterator
 from uuid import uuid4
 
+from sqlalchemy.orm import Session
+
 from ccfatigue.intake.checks import check_runner
 from ccfatigue.intake.checks.experiment_checks import run_experiment_checks
 from ccfatigue.intake.drafts import draft_storage
@@ -18,6 +20,7 @@ from ccfatigue.intake.drafts.draft_messages import (
     FormState,
     NewCellValue,
     SpecimensFeedback,
+    SubmissionReceipt,
 )
 from ccfatigue.intake.drafts.draft_models import (
     CellEdit,
@@ -34,6 +37,7 @@ from ccfatigue.intake.reading.table_reader import (
     RawTable,
     get_row_number,
 )
+from ccfatigue.intake.submission import store_submission
 from ccfatigue.intake.vocabulary.experiment_fields import (
     EXPERIMENT_FIELDS,
     EXPERIMENT_FIELDS_BY_KEY,
@@ -69,6 +73,12 @@ class NotFoundError(DraftError):
 
 class AlreadySubmittedError(DraftError):
     """A submitted draft cannot be changed any more."""
+
+    status_code = 409
+
+
+class DraftHasErrorsError(DraftError):
+    """A draft with errors cannot be submitted."""
 
     status_code = 409
 
@@ -125,6 +135,12 @@ def _get_file(draft: Draft, specimen: SpecimenDraft) -> LoadedFile | None:
     if specimen.data_file is None:
         return None
     return draft_storage.get_data_file(draft.draft_id, specimen.data_file)
+
+
+def _get_files(draft: Draft) -> dict[str, LoadedFile | None]:
+    return {
+        specimen.specimen_id: _get_file(draft, specimen) for specimen in draft.specimens
+    }
 
 
 def _get_table(draft: Draft, specimen: SpecimenDraft) -> RawTable:
@@ -315,10 +331,27 @@ def get_rows(
 def check_draft(draft_id: str) -> CheckReport:
     """Run all the checks. The report says if the draft can be submitted."""
     draft = get_draft(draft_id)
-    files = {
-        specimen.specimen_id: _get_file(draft, specimen) for specimen in draft.specimens
-    }
-    return check_runner.run_all_checks(draft, files)
+    return check_runner.run_all_checks(draft, _get_files(draft))
+
+
+def submit_draft(session: Session, draft_id: str) -> SubmissionReceipt:
+    """
+    Store a draft as a dataset. After that, the draft can no longer be changed.
+
+    The draft stays locked during the whole work, so a double click cannot submit twice.
+    """
+    with _edit_draft(draft_id) as draft:
+        files = _get_files(draft)
+        report = check_runner.run_all_checks(draft, files)
+        if not report.can_submit:
+            raise DraftHasErrorsError(
+                "This upload still has errors. Correct them before you submit."
+            )
+        submission = store_submission(session, draft, files, report)
+        draft.status = DraftStatus.SUBMITTED
+    return SubmissionReceipt(
+        submission_id=submission.id, has_results=submission.status != "failed"
+    )
 
 
 def check_specimen(draft_id: str, specimen_id: str) -> SpecimenFeedback:
