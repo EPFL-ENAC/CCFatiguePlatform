@@ -45,6 +45,11 @@ def add_first_admin(session: Session, email: str) -> None:
         logger.warning("The first admin was added from the settings.")
 
 
+def get_admin_emails(session: Session) -> list[str]:
+    """List the people to inform when a dataset arrives."""
+    return [email for email, in session.query(UserAccount.email)]
+
+
 def open_session(session: Session, response: Response, email: str) -> None:
     """Log in a person whose email is confirmed, if this person is an admin."""
     admin = (

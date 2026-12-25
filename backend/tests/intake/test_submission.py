@@ -46,9 +46,8 @@ FILE = "Load,exx [%],N_cycles,Note\n" + "".join(
 CLEAN_START = b"Load,exx,N_cycles\n100.0,0.0001,1\n500.0,0.0006"
 
 
-@pytest.fixture
-def draft_id(storage):
-    """Return a complete upload with two specimens, corrected by the user."""
+def make_draft():
+    """Create a complete upload with two specimens, corrected by the user."""
     draft_id = draft_service.create_draft().draft_id
     draft_service.save_experiment(draft_id, EXPERIMENT)
     for name in ("S1", "S2"):
@@ -61,6 +60,11 @@ def draft_id(storage):
         cell = NewCellValue(row_number=3, column_index=1, new_value="0.06")
         draft_service.correct_cells(*place, [cell])
     return draft_id
+
+
+@pytest.fixture
+def draft_id(storage):
+    return make_draft()
 
 
 def test_the_dataset_is_stored(session, draft_id):

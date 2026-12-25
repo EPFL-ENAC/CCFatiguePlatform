@@ -5,10 +5,11 @@ Each route calls one function of draft_service.py. The routes are not "async",
 because the checks of a large file take time: FastAPI then runs them aside, and the
 other visitors do not wait.
 """
-from fastapi import APIRouter, Depends, File, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from ccfatigue.auth.admin_session import get_admin_emails
 from ccfatigue.intake.drafts import draft_service
 from ccfatigue.intake.drafts.draft_messages import (
     ComparisonFeedback,
@@ -22,6 +23,7 @@ from ccfatigue.intake.findings import CheckReport, SpecimenFeedback
 from ccfatigue.intake.reading.table_reader import SUPPORTED_EXTENSIONS
 from ccfatigue.intake.vocabulary import build_vocabulary_payload
 from ccfatigue.services.database import get_sync_session
+from ccfatigue.services.emails import announce_submission
 
 router = APIRouter(
     prefix="/intake",
@@ -75,11 +77,20 @@ def check_draft(draft_id: str):
 
 
 @router.post(f"{DRAFT}/submit", response_model=SubmissionReceipt)
-def submit_draft(draft_id: str, session: Session = Depends(get_sync_session)):
+def submit_draft(
+    draft_id: str,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_sync_session),
+):
     """
     Submit an upload. It stays hidden until an admin approves it
     """
-    return draft_service.submit_draft(session, draft_id)
+    receipt = draft_service.submit_draft(session, draft_id)
+    # After the answer: the uploader does not wait for the email.
+    background_tasks.add_task(
+        announce_submission, get_admin_emails(session), receipt.submission_id
+    )
+    return receipt
 
 
 @router.put(f"{DRAFT}/experiment", response_model=ExperimentFeedback)

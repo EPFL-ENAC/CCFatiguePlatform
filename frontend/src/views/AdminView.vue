@@ -19,7 +19,7 @@
     <div v-else-if="isLoading" class="text-center pa-8">
       <v-progress-circular indeterminate color="primary" />
     </div>
-    <p v-else-if="admin">You are logged in.</p>
+    <router-view v-else-if="admin" />
     <template v-else>
       <v-alert v-if="refusal" type="warning" text>{{ refusal }}</v-alert>
       <p>This page is only for the admins of CCFatigue.</p>

@@ -27,10 +27,13 @@ mail_server=your_server
 mail_port=your_mailport
 mail_tls=True/False
 mail_ssl=True/False
-recipient_email=receiver@email.com
+website_url=https://address.of.the.website
 first_admin_email=first.admin@email.com
 EOF
 ```
+
+The website sends its emails with the `mail_` settings: to the admins when a dataset is
+submitted, and to the uploader when it is rejected. `website_url` is used for the links.
 
 `first_admin_email` is the first person who can log in on the page `/admin`. It is only used
 when the list of admins is empty.

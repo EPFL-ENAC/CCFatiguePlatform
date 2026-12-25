@@ -24,10 +24,21 @@ const CCFatigueAnalysis = () =>
   );
 const AdminView = () =>
   import(/* webpackChunkName: "admin" */ "../views/AdminView.vue");
+const SubmissionList = () =>
+  import(
+    /* webpackChunkName: "admin" */ "../components/admin/SubmissionList.vue"
+  );
+const SubmissionReview = () =>
+  import(
+    /* webpackChunkName: "admin" */ "../components/admin/SubmissionReview.vue"
+  );
 const AboutView = () =>
   import(/* webpackChunkName: "about" */ "../views/AboutView.vue");
 
 Vue.use(VueRouter);
+
+// The address contains one test, or several.
+const getTestIds = (route) => [route.query.tests].flat().map(Number);
 
 const routes = [
   {
@@ -67,10 +78,7 @@ const routes = [
       return {
         // typecast experimentId & testIds to Array of Numbers
         experimentId: +route.query.exp,
-        testIds:
-          typeof route.query.tests === "string"
-            ? [+route.query.tests]
-            : route.query.tests.map((item) => +item),
+        testIds: getTestIds(route),
       };
     },
   },
@@ -87,8 +95,32 @@ const routes = [
   // There is no link to it in the menu.
   {
     path: "/admin",
-    name: "Admin",
     component: AdminView,
+    children: [
+      { path: "", name: "Admin", component: SubmissionList },
+      {
+        path: "submissions/:id",
+        name: "SubmissionReview",
+        component: SubmissionReview,
+        props: (route) => ({ submissionId: +route.params.id }),
+      },
+      // The pages of the visitors, with a dataset that they cannot see yet.
+      {
+        path: "submissions/:id/tests_selection",
+        name: "SubmissionTests",
+        component: TestsSelection,
+        props: (route) => ({ submissionId: +route.params.id }),
+      },
+      {
+        path: "submissions/:id/tests_dashboard",
+        name: "SubmissionDashboard",
+        component: TestsDashboard,
+        props: (route) => ({
+          submissionId: +route.params.id,
+          testIds: getTestIds(route),
+        }),
+      },
+    ],
   },
   {
     path: "/about",

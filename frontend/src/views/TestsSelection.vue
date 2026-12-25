@@ -39,7 +39,6 @@
                 :x-axis-max="maxX"
                 :y-axis-max="maxY"
                 :axis-label-formatter="axisTickFormatter"
-                @chart-click="handleChartClick"
               />
             </v-card-text>
           </v-card>
@@ -89,7 +88,9 @@ export default {
     SimpleChart,
   },
   props: {
-    experimentId: { type: Number, required: true },
+    experimentId: { type: Number, default: null },
+    // Instead of experimentId, when an admin looks at a submission.
+    submissionId: { type: Number, default: null },
   },
   data() {
     return {
@@ -262,9 +263,6 @@ export default {
     },
   },
   watch: {
-    "experiment.tests": {
-      immediate: true,
-    },
     chartKey() {
       this.attachChartClickHandler();
     },
@@ -283,17 +281,20 @@ export default {
       this.$router.go(-1);
     },
     goToTestsDashboard() {
-      this.$router.push({
-        name: "TestsDashboard",
-        query: {
-          exp: this.experimentId,
-          tests: this.testsSelected.map((item) => item.id),
-        },
-      });
+      const tests = this.testsSelected.map((item) => item.id);
+      this.$router.push(
+        this.submissionId
+          ? { name: "SubmissionDashboard", query: { tests } }
+          : {
+              name: "TestsDashboard",
+              query: { exp: this.experimentId, tests },
+            }
+      );
     },
     fetchOneExperimentWithTests() {
       this.$store.dispatch("experiments/fetchOneExperimentWithTests", {
         experimentId: this.experimentId,
+        submissionId: this.submissionId,
         pagination: {
           page: this.options.page,
           size: this.options.itemsPerPage,

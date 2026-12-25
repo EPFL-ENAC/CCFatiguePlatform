@@ -14,7 +14,6 @@ REQUIRED_SETTINGS = [
     "mail_from",
     "mail_username",
     "mail_password",
-    "recipient_email",
 ]
 
 

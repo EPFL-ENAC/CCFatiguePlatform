@@ -1,3 +1,4 @@
+import AdminApi from "@/backend/api/AdminApi";
 import AuthApi from "@/backend/api/AuthApi";
 import IntakeApi from "@/backend/api/IntakeApi";
 import {
@@ -47,6 +48,7 @@ Vue.prototype.$experimentsApi = new ExperimentsApi(apiClient);
 Vue.prototype.$testsApi = new TestsApi(apiClient);
 Vue.prototype.$defaultApi = new DefaultApi(apiClient);
 Vue.prototype.$analysisApi = new AnalysisApi(apiClient);
+Vue.prototype.$adminApi = new AdminApi(apiClient);
 Vue.prototype.$authApi = new AuthApi(apiClient);
 Vue.prototype.$intakeApi = new IntakeApi(apiClient);
 

@@ -5,6 +5,7 @@
  * the user types, and shows the problems ("findings") that the backend returns.
  * The browser keeps the id of the draft, so the user can come back later.
  */
+import { describeError } from "@/utils/describeError";
 import {
   fromApiAnswers,
   makeEmptyForm,
@@ -34,13 +35,6 @@ const makeFormRecord = (form) => ({
   touched: {},
   showAll: false,
 });
-
-// The backend explains why it refuses a request.
-function describeError(error) {
-  const detail = error.body?.detail;
-  if (typeof detail === "string") return detail;
-  return "The server does not answer correctly. Please try again.";
-}
 
 // What the user chose for a column, as the backend expects it.
 const toOverride = ({ status, concept_key, unit_symbol }) =>

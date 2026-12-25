@@ -997,7 +997,9 @@ export default {
     InfoTooltip,
   },
   props: {
-    experimentId: { type: Number, required: true },
+    experimentId: { type: Number, default: null },
+    // Instead of experimentId, when an admin looks at a submission.
+    submissionId: { type: Number, default: null },
     testIds: { type: Array, required: true },
   },
   data() {
@@ -1033,6 +1035,7 @@ export default {
       toughnessValues: [],
       youngModulusValues: [],
       poissonRatioValues: [],
+      initialCrackLengths: [],
       ginitMBTQSValues: [],
       bridginglengthsMBT: [],
       gplateauMBTQSValues: [],
@@ -1416,6 +1419,7 @@ export default {
   created() {
     this.$store.dispatch("experiments/fetchOneExperimentWithTests", {
       experimentId: this.experimentId,
+      submissionId: this.submissionId,
       pagination: { page: 1, size: 20 },
     });
   },
@@ -1423,7 +1427,9 @@ export default {
     async loadFatigue() {
       const dataList = await Promise.all(
         this.testIds.map((tid) =>
-          this.$experimentsApi.getFatigueTest(this.experimentId, tid)
+          this.submissionId
+            ? this.$adminApi.getSubmissionTest(this.submissionId, tid)
+            : this.$experimentsApi.getFatigueTest(this.experimentId, tid)
         )
       );
       this.specimenName = {};
@@ -1477,7 +1483,9 @@ export default {
     async loadQuasiStatic() {
       const dataList = await Promise.all(
         this.testIds.map((tid) =>
-          this.$experimentsApi.getQuasiStaticTest(this.experimentId, tid)
+          this.submissionId
+            ? this.$adminApi.getSubmissionTest(this.submissionId, tid)
+            : this.$experimentsApi.getQuasiStaticTest(this.experimentId, tid)
         )
       );
 

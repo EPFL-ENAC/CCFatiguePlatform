@@ -31,7 +31,8 @@ settings = Dynaconf(
         Validator("mail_username", must_exist=True),
         Validator("mail_tls", default=True),
         Validator("mail_ssl", default=False),
-        Validator("recipient_email", must_exist=True),
+        # Address of the website, for the links in the emails
+        Validator("website_url", default="http://localhost:8080"),
     ],
 )
 

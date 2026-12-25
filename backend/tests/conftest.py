@@ -29,7 +29,6 @@ DUMMY_SECRETS = {
     "MAIL_FROM": "sender@example.org",
     "MAIL_USERNAME": "sender@example.org",
     "MAIL_PASSWORD": "test-password",
-    "RECIPIENT_EMAIL": "admin@example.org",
 }
 
 # Give each fake value to the backend.

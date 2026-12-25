@@ -2253,6 +2253,214 @@
           }
         }
       }
+    },
+    "/admin/submissions": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Submissions",
+        "description": "Get all the submissions, those waiting for approval first",
+        "operationId": "get_submissions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get Submissions Admin Submissions Get",
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SubmissionSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/submissions/{submission_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Submission",
+        "description": "Get one submission: its data, warnings, corrections and files",
+        "operationId": "get_submission",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            },
+            "name": "submission_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmissionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/submissions/{submission_id}/tests/{test_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Get Submission Test",
+        "description": "Get the results of a specimen, as the visitors will see them",
+        "operationId": "get_submission_test",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            },
+            "name": "submission_id",
+            "in": "path"
+          },
+          {
+            "required": true,
+            "schema": {
+              "title": "Test Id",
+              "type": "integer"
+            },
+            "name": "test_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/submissions/{submission_id}/approve": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Approve Submission",
+        "description": "Publish the dataset",
+        "operationId": "approve_submission",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            },
+            "name": "submission_id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/submissions/{submission_id}/reject": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Reject Submission",
+        "description": "Refuse the dataset, and send the reason to the uploader",
+        "operationId": "reject_submission",
+        "parameters": [
+          {
+            "required": true,
+            "schema": {
+              "title": "Submission Id",
+              "type": "integer"
+            },
+            "name": "submission_id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Rejection"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectionReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3536,6 +3744,28 @@
         },
         "description": "A cell that the user corrects."
       },
+      "OriginalFile": {
+        "title": "OriginalFile",
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "original_name": {
+            "title": "Original Name",
+            "type": "string"
+          },
+          "sequential_number": {
+            "title": "Sequential Number",
+            "type": "integer"
+          }
+        },
+        "description": "A file of the uploader. It has no specimen if it is about the whole dataset."
+      },
       "Page_ExperimentModel_": {
         "title": "Page[ExperimentModel]",
         "required": [
@@ -3766,6 +3996,36 @@
           }
         }
       },
+      "Rejection": {
+        "title": "Rejection",
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "maxLength": 5000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "description": "Why the dataset is refused. The uploader receives this text."
+      },
+      "RejectionReceipt": {
+        "title": "RejectionReceipt",
+        "required": [
+          "is_email_sent"
+        ],
+        "type": "object",
+        "properties": {
+          "is_email_sent": {
+            "title": "Is Email Sent",
+            "type": "boolean"
+          }
+        },
+        "description": "If the email was not sent, the admin must write to the uploader."
+      },
       "Severity": {
         "title": "Severity",
         "enum": [
@@ -3904,6 +4164,92 @@
         },
         "description": "The problems of all the specimens, in the order of the page."
       },
+      "SubmissionDetail": {
+        "title": "SubmissionDetail",
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "corrections",
+          "files",
+          "experiment",
+          "tests"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string",
+            "format": "date-time"
+          },
+          "researcher": {
+            "title": "Researcher",
+            "type": "string"
+          },
+          "laboratory": {
+            "title": "Laboratory",
+            "type": "string"
+          },
+          "experiment_type": {
+            "title": "Experiment Type",
+            "type": "string"
+          },
+          "uploader_email": {
+            "title": "Uploader Email",
+            "type": "string"
+          },
+          "reviewed_at": {
+            "title": "Reviewed At",
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewed_by": {
+            "title": "Reviewed By",
+            "type": "string"
+          },
+          "rejection_reason": {
+            "title": "Rejection Reason",
+            "type": "string"
+          },
+          "check_report": {
+            "title": "Check Report",
+            "type": "object"
+          },
+          "corrections": {
+            "title": "Corrections",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "files": {
+            "title": "Files",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OriginalFile"
+            }
+          },
+          "experiment": {
+            "$ref": "#/components/schemas/ExperimentModel"
+          },
+          "tests": {
+            "title": "Tests",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestModel"
+            }
+          }
+        },
+        "description": "All that the admin needs to decide."
+      },
       "SubmissionReceipt": {
         "title": "SubmissionReceipt",
         "required": [
@@ -3922,6 +4268,43 @@
           }
         },
         "description": "What the user knows after the submission."
+      },
+      "SubmissionSummary": {
+        "title": "SubmissionSummary",
+        "required": [
+          "id",
+          "status",
+          "created_at"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string",
+            "format": "date-time"
+          },
+          "researcher": {
+            "title": "Researcher",
+            "type": "string"
+          },
+          "laboratory": {
+            "title": "Laboratory",
+            "type": "string"
+          },
+          "experiment_type": {
+            "title": "Experiment Type",
+            "type": "string"
+          }
+        },
+        "description": "One line of the list of submissions."
       },
       "TestModel": {
         "title": "TestModel",

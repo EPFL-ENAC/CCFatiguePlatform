@@ -135,8 +135,12 @@ export default {
         );
       }
     },
-    fetchOneExperimentWithTests({ commit, state }, payload) {
+    fetchOneExperimentWithTests({ commit, dispatch, state }, payload) {
       commit("nowWeLoadOneExperiment", payload);
+      if (payload.submissionId) {
+        dispatch("fetchSubmission", payload);
+        return;
+      }
       this._vm.$experimentsApi
         .getExperiments({ query: `id:${payload.experimentId}` })
         .then(
@@ -154,6 +158,22 @@ export default {
           // eslint-disable-next-line no-console
           (error) => console.error(error)
         );
+    },
+    // The same data for an admin, before the publication.
+    fetchSubmission({ commit }, { submissionId, pagination: { page, size } }) {
+      this._vm.$adminApi.getSubmission(submissionId).then(
+        ({ experiment, tests }) => {
+          commit("storeOneExperiment", { items: [experiment] });
+          commit("storeOneExperimentTests", {
+            items: tests.slice((page - 1) * size, page * size),
+            page,
+            size,
+            total: tests.length,
+          });
+        },
+        // eslint-disable-next-line no-console
+        (error) => console.error(error)
+      );
     },
     fetchFilteredExperiments({ commit, state }, payload) {
       commit("nowWeLoadFilteredExperiments", payload);
