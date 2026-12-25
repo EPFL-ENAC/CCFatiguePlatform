@@ -13,7 +13,11 @@
       </v-card-text>
     </v-card>
 
-    <v-alert v-if="startError" type="error" text>
+    <v-alert v-if="isOpenElsewhere" type="warning" text>
+      This upload is now open in another tab. This tab does not save any more.
+      <v-btn class="ml-2" small depressed @click="reload">Continue here</v-btn>
+    </v-alert>
+    <v-alert v-else-if="startError" type="error" text>
       {{ startError }}
       <v-btn class="ml-2" small depressed @click="start">Try again</v-btn>
     </v-alert>
@@ -159,6 +163,7 @@ export default {
       "actionError",
       "formState",
       "isChanging",
+      "isOpenElsewhere",
       "saveCount",
       "selectedId",
       "specimens",
@@ -183,7 +188,7 @@ export default {
     },
     saveText() {
       if (this.saveCount > 0 || this.isChanging) return "Saving...";
-      if (!this.isReady || this.saveError) return "";
+      if (!this.isReady || this.isOpenElsewhere || this.saveError) return "";
       return "Saved. You can continue later in this browser, within 30 days.";
     },
   },
@@ -193,6 +198,10 @@ export default {
   methods: {
     ...mapActions("intake", ["saveAllForms", "start"]),
     ...mapMutations("intake", ["selectSpecimen", "showAllMessages"]),
+    // Reads the latest answers again, and stops the other tab.
+    reload() {
+      window.location.reload();
+    },
     describeErrors(count) {
       return count === 0 ? "Complete" : `${count} to fix`;
     },

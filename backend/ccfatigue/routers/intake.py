@@ -14,7 +14,6 @@ from ccfatigue.intake.drafts.draft_messages import (
     ExperimentFeedback,
     FileRows,
     NewCellValue,
-    SpecimensFeedback,
 )
 from ccfatigue.intake.drafts.draft_models import ColumnOverride, Draft, FieldValue
 from ccfatigue.intake.findings import CheckReport, SpecimenFeedback
@@ -86,14 +85,6 @@ def add_specimen(draft_id: str):
     Add an empty specimen at the end
     """
     return draft_service.add_specimen(draft_id)
-
-
-@router.get(f"{DRAFT}/specimens/check", response_model=SpecimensFeedback)
-def check_specimens(draft_id: str):
-    """
-    Check all the specimens
-    """
-    return draft_service.check_specimens(draft_id)
 
 
 @router.get(f"{DRAFT}/specimens/comparison", response_model=ComparisonFeedback)

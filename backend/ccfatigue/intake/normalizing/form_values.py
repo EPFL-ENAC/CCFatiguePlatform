@@ -4,6 +4,7 @@ Read the answers of the forms, and convert them to the units that we store.
 An answer that we cannot read is never lost: we say it, and a check reports it.
 """
 import math
+import re
 from dataclasses import dataclass
 from datetime import date
 
@@ -29,6 +30,9 @@ BOOLEAN_BY_TEXT = {
     **dict.fromkeys(("yes", "y", "true", "1"), True),
     **dict.fromkeys(("no", "n", "false", "0"), False),
 }
+
+# "1,500" can be 1.5 or 1500. "12,5" and "0,125" have only one meaning.
+AMBIGUOUS_NUMBER_PATTERN = re.compile(r"[+-]?[1-9]\d{0,2},\d{3}")
 
 
 @dataclass
@@ -57,6 +61,11 @@ def parse_form_number(raw) -> float | None:
     except (ValueError, OverflowError):
         return None
     return number if math.isfinite(number) else None
+
+
+def is_ambiguous_number(raw) -> bool:
+    """Tell if the comma of a number can also separate the thousands."""
+    return bool(AMBIGUOUS_NUMBER_PATTERN.fullmatch(str(raw).strip()))
 
 
 def parse_number_list(text: str) -> list[float] | None:

@@ -52,6 +52,8 @@ def check(experiment=FATIGUE_FRACTURE, **changes):
         {"test_date": None},
         {"temperature": (300, "K")},
         {"maximum_load": -500},
+        {"width": "12,5"},
+        {"width": "0,125"},
     ],
 )
 def test_correct_specimen(changes):
@@ -93,6 +95,8 @@ def test_errors(key, value, code):
     "key, value, code",
     [
         ("temperature", 1000, "VALUE_OUT_OF_PLAUSIBLE_RANGE"),
+        # 1.5 or 1500?
+        ("width", "1,500", "NUMBER_AMBIGUOUS"),
         ("step_size", 30, "DIC_STEP_LARGER_THAN_SUBSET"),
         ("test_date", "2021-02-15", "TEST_DATE_BEFORE_EXPERIMENT"),
     ],

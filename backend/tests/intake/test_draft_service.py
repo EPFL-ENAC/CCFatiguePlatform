@@ -111,7 +111,7 @@ def test_the_list_of_specimens(storage, draft_id, specimen_id):
     second = draft_service.add_specimen(draft_id).specimens[1].specimen_id
     draft = draft_service.move_specimen(draft_id, second, 0)
     assert [s.specimen_id for s in draft.specimens] == [second, specimen_id]
-    feedback = draft_service.check_specimens(draft_id)
+    feedback = draft_service.save_experiment(draft_id, {}).specimens_feedback
     assert [s.summary.specimen_id for s in feedback.specimens] == [second, specimen_id]
 
     draft_service.remove_specimen(draft_id, specimen_id)

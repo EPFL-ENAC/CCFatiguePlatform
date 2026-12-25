@@ -114,9 +114,6 @@ def test_checks(call, draft, specimen):
     status, feedback = call("GET", f"{specimen}/check")
     assert status == 200
     assert feedback["summary"]["row_count"] == 2
-    status, feedbacks = call("GET", f"{draft}/specimens/check")
-    assert status == 200
-    assert feedbacks["specimens"] == [feedback]
     status, comparison = call("GET", f"{draft}/specimens/comparison")
     assert (status, comparison) == (200, {"findings": []})
     status, report = call("GET", f"{draft}/check")

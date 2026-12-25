@@ -21,6 +21,8 @@ def resolve(header, override=None):
         ("Strange [mm]", "unknown_name"),
         ("", "unknown_name"),
         ("u", "unknown_unit"),
+        # Only one unit is possible.
+        ("N_cycles", "recognized"),
         ("exx [furlong]", "unknown_unit"),
         ("N_cycles [mm]", "wrong_dimension"),
         ("Specimen_name", "ignored"),

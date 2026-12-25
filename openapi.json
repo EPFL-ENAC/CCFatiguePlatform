@@ -1674,49 +1674,6 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/check": {
-      "get": {
-        "tags": [
-          "intake"
-        ],
-        "summary": "Check Specimens",
-        "description": "Check all the specimens",
-        "operationId": "check_specimens",
-        "parameters": [
-          {
-            "required": true,
-            "schema": {
-              "title": "Draft Id",
-              "type": "string"
-            },
-            "name": "draft_id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SpecimensFeedback"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/intake/drafts/{draft_id}/specimens/comparison": {
       "get": {
         "tags": [

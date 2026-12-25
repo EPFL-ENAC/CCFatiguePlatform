@@ -6,6 +6,7 @@ import pytest
 from ccfatigue.intake.drafts.draft_models import FieldValue
 from ccfatigue.intake.normalizing.form_values import (
     get_canonical_values,
+    is_ambiguous_number,
     parse_boolean,
     parse_date,
     parse_field_value,
@@ -38,6 +39,22 @@ def test_numbers(raw, number):
 )
 def test_not_a_number(raw):
     assert parse_form_number(raw) is None
+
+
+@pytest.mark.parametrize(
+    "raw, is_ambiguous",
+    [
+        ("1,500", True),
+        (" -20,000 ", True),
+        ("12,5", False),
+        ("0,125", False),
+        ("1.500", False),
+        ("1500,250", False),
+        (1500, False),
+    ],
+)
+def test_ambiguous_number(raw, is_ambiguous):
+    assert is_ambiguous_number(raw) is is_ambiguous
 
 
 def test_number_list():

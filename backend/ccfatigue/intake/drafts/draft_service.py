@@ -327,11 +327,6 @@ def check_specimen(draft_id: str, specimen_id: str) -> SpecimenFeedback:
     return _check_specimen(draft, _find_specimen(draft, specimen_id))
 
 
-def check_specimens(draft_id: str) -> SpecimensFeedback:
-    """Check all the specimens, after a change of the list."""
-    return _check_specimens(get_draft(draft_id))
-
-
 def compare_specimens(draft_id: str) -> ComparisonFeedback:
     """Compare the specimens with each other, after a change of one form."""
     return _compare_specimens(get_draft(draft_id))

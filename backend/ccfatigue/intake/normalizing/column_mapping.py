@@ -18,6 +18,7 @@ from ccfatigue.intake.vocabulary.measurement_columns import (
     MeasurementColumn,
 )
 from ccfatigue.intake.vocabulary.unit_catalog import (
+    UNITS_BY_DIMENSION,
     UnitDefinition,
     find_matching_units,
     find_unit,
@@ -99,6 +100,9 @@ def _resolve_column(
     column.unit_text = header.unit if override.unit is None else override.unit
     if column.unit_text is not None:
         column.unit = find_unit(column.unit_text, column.concept.dimension)
+    elif len(UNITS_BY_DIMENSION[column.concept.dimension]) == 1:
+        # The number of cycles has only one possible unit: do not ask for it.
+        column.unit = get_canonical_unit(column.concept.dimension)
     column.status = _get_unit_status(column)
     return column
 

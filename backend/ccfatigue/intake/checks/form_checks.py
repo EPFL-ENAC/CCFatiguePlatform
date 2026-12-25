@@ -5,7 +5,9 @@ from ccfatigue.intake.findings import Finding, Severity, make_finding
 from ccfatigue.intake.normalizing.form_values import (
     format_number,
     get_canonical_values,
+    is_ambiguous_number,
     parse_field_value,
+    parse_form_number,
 )
 from ccfatigue.intake.vocabulary.experiment_fields import (
     FieldDefinition,
@@ -22,6 +24,7 @@ FIELD_REQUIRED = "FIELD_REQUIRED"
 FIELD_NOT_APPLICABLE = "FIELD_NOT_APPLICABLE"
 CHOICE_NOT_ALLOWED = "CHOICE_NOT_ALLOWED"
 NUMBER_INVALID = "NUMBER_INVALID"
+NUMBER_AMBIGUOUS = "NUMBER_AMBIGUOUS"
 UNIT_INVALID_FOR_FIELD = "UNIT_INVALID_FOR_FIELD"
 VALUE_NOT_POSITIVE = "VALUE_NOT_POSITIVE"
 VALUE_NEGATIVE = "VALUE_NEGATIVE"
@@ -148,6 +151,8 @@ class FormChecker:
                 f"'{field.label}'.",
                 "Use digits, with a dot or a comma as decimal mark.",
             )
+        elif field.value_type in ("number", "integer"):
+            self._check_comma(field.key)
         if parsed.is_unit_invalid:
             units = [unit.symbol for unit in UNITS_BY_DIMENSION.get(dimension, [])]
             self.add_error(
@@ -157,6 +162,17 @@ class FormChecker:
                 f"Allowed units: {', '.join(units)}."
                 if units
                 else "This field has no unit.",
+            )
+
+    def _check_comma(self, key: str) -> None:
+        """Ask the user to look again at a number as "1,500"."""
+        raw = str(self.get_raw(key))
+        if is_ambiguous_number(raw):
+            self.add_warning(
+                key,
+                NUMBER_AMBIGUOUS,
+                f"We read '{raw}' as {parse_form_number(raw)}. Is this correct?",
+                f"If you mean {raw.replace(',', '')}, write it without a comma.",
             )
 
     def check_positive(self, *keys: str) -> None:

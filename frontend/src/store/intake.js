@@ -13,6 +13,8 @@ import {
 import Vue from "vue";
 
 const DRAFT_ID_KEY = "ccfatigue.intake.draftId";
+// Changes each time that a tab opens the upload.
+const LAST_OPENING_KEY = "ccfatigue.intake.lastOpening";
 // Time without typing before we save.
 const SAVE_DELAY_MS = 300;
 
@@ -64,6 +66,7 @@ export default {
     vocabulary: null, // the fields, their choices and the units
     draftId: null,
     startError: "",
+    isOpenElsewhere: false, // a more recent tab has the upload: this one stops saving
     specimens: [], // { id, fileName, cellEdits }, in the order of the page
     selectedId: null, // the specimen that the page shows
     // The form of the experiment is forms.experiment, the others are forms[specimen id].
@@ -121,6 +124,10 @@ export default {
 
     setStartError(state, message) {
       state.startError = message;
+    },
+
+    setOpenElsewhere(state) {
+      state.isOpenElsewhere = true;
     },
 
     openDraft(state, draft) {
@@ -240,6 +247,7 @@ export default {
         if (!state.vocabulary)
           commit("setVocabulary", await api.getVocabulary());
         if (!state.draftId) {
+          await dispatch("takeUpload");
           let draft = await openDraft(api);
           // The page starts with one specimen to fill in.
           if (draft.specimens.length === 0)
@@ -254,6 +262,16 @@ export default {
       // The answer of the first save tells which fields to show.
       await dispatch("saveForm", "experiment");
       commit("setStartError", getters.saveError);
+    },
+
+    // The tabs of a browser share the upload, and each save sends a whole form. So two
+    // tabs would erase the answers of each other: only the last one opened can save.
+    takeUpload({ commit }) {
+      localStorage.setItem(LAST_OPENING_KEY, `${Date.now()} ${Math.random()}`);
+      // The browser sends this event only to the other tabs.
+      window.addEventListener("storage", ({ key }) => {
+        if (key === LAST_OPENING_KEY) commit("setOpenElsewhere");
+      });
     },
 
     // --- The forms ---
@@ -303,7 +321,7 @@ export default {
     async sendForm({ state, getters, commit, dispatch }, formRef) {
       const saver = getSaver(formRef);
       const getCurrent = () => JSON.stringify(getters.getAnswers(formRef));
-      const isOpen = () => formRef in state.forms;
+      const isOpen = () => formRef in state.forms && !state.isOpenElsewhere;
       // During a save, the form can change, and the specimen can be deleted.
       while (isOpen() && saver.saved !== getCurrent()) {
         const sent = getCurrent();

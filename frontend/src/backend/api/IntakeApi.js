@@ -18,7 +18,6 @@ import Draft from "../model/Draft";
 import ExperimentFeedback from "../model/ExperimentFeedback";
 import FileRows from "../model/FileRows";
 import SpecimenFeedback from "../model/SpecimenFeedback";
-import SpecimensFeedback from "../model/SpecimensFeedback";
 
 /**
  * Intake service.
@@ -208,62 +207,6 @@ export default class IntakeApi {
    */
   checkSpecimen(draftId, specimenId) {
     return this.checkSpecimenWithHttpInfo(draftId, specimenId).then(function (
-      response_and_data
-    ) {
-      return response_and_data.data;
-    });
-  }
-
-  /**
-   * Check Specimens
-   * Check all the specimens
-   * @param {String} draftId
-   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link module:model/SpecimensFeedback} and HTTP response
-   */
-  checkSpecimensWithHttpInfo(draftId) {
-    let postBody = null;
-    // verify the required parameter 'draftId' is set
-    if (draftId === undefined || draftId === null) {
-      throw new Error(
-        "Missing the required parameter 'draftId' when calling checkSpecimens"
-      );
-    }
-
-    let pathParams = {
-      draft_id: draftId,
-    };
-    let queryParams = {};
-    let headerParams = {};
-    let formParams = {};
-
-    let authNames = [];
-    let contentTypes = [];
-    let accepts = ["application/json"];
-    let returnType = SpecimensFeedback;
-    return this.apiClient.callApi(
-      "/intake/drafts/{draft_id}/specimens/check",
-      "GET",
-      pathParams,
-      queryParams,
-      headerParams,
-      formParams,
-      postBody,
-      authNames,
-      contentTypes,
-      accepts,
-      returnType,
-      null
-    );
-  }
-
-  /**
-   * Check Specimens
-   * Check all the specimens
-   * @param {String} draftId
-   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link module:model/SpecimensFeedback}
-   */
-  checkSpecimens(draftId) {
-    return this.checkSpecimensWithHttpInfo(draftId).then(function (
       response_and_data
     ) {
       return response_and_data.data;
