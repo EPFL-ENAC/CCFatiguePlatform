@@ -8,18 +8,6 @@
     <v-card class="mb-4" outlined>
       <v-card-text class="d-flex align-center flex-wrap">
         <h1 class="text-h6 text--primary mr-4">Data upload</h1>
-        <template v-if="isReady">
-          <v-chip
-            :color="errorCount > 0 ? 'error' : 'success'"
-            class="mr-2"
-            small
-          >
-            {{ errorCount }} {{ "error" | pluralize(errorCount) }}
-          </v-chip>
-          <v-chip :color="warningCount > 0 ? 'warning' : undefined" small>
-            {{ warningCount }} {{ "warning" | pluralize(warningCount) }}
-          </v-chip>
-        </template>
         <v-spacer />
         <span class="text-caption">{{ saveText }}</span>
       </v-card-text>
@@ -33,23 +21,98 @@
       <v-progress-circular indeterminate color="primary" />
     </div>
     <template v-else>
-      <v-alert v-if="saveStatus === 'error'" type="error" dense text>
+      <v-alert v-if="saveError" type="error" dense text>
         Your last answers are not saved: {{ saveError }}
       </v-alert>
-      <p class="text-body-2">
-        Tell us about the experiment. The fields marked * are required.
-      </p>
-      <intake-form
-        form-ref="experiment"
-        :fields="vocabulary.experiment_fields"
-        :visible-keys="formState.visible_experiment_fields"
-        :required-keys="formState.required_experiment_fields"
-      />
-      <clear-form-button
-        class="mt-4"
-        form-ref="experiment"
-        target="the experiment form"
-      />
+      <v-alert v-if="actionError" type="error" dense text>
+        {{ actionError }}
+      </v-alert>
+
+      <v-stepper :value="step">
+        <v-stepper-header>
+          <v-stepper-step
+            :step="1"
+            :complete="experimentErrors === 0"
+            class="step"
+            @click="goToStep(1)"
+          >
+            Experiment
+            <small>{{ describeErrors(experimentErrors) }}</small>
+          </v-stepper-step>
+          <v-divider />
+          <v-stepper-step
+            :step="2"
+            :complete="specimenErrors === 0"
+            class="step"
+            @click="goToStep(2)"
+          >
+            Specimens and data files
+            <small>{{ describeErrors(specimenErrors) }}</small>
+          </v-stepper-step>
+        </v-stepper-header>
+
+        <v-stepper-items>
+          <v-stepper-content :step="1">
+            <p class="text-body-2">
+              Tell us about the experiment. The fields marked * are required.
+            </p>
+            <intake-form
+              ref="experimentForm"
+              form-ref="experiment"
+              :fields="vocabulary.experiment_fields"
+              :visible-keys="formState.visible_experiment_fields"
+              :required-keys="formState.required_experiment_fields"
+            />
+            <div class="d-flex mt-4">
+              <clear-form-button
+                form-ref="experiment"
+                target="the experiment form"
+              />
+              <v-spacer />
+              <v-btn color="primary" depressed @click="goToStep(2)">
+                Next: specimens
+                <v-icon right>mdi-chevron-right</v-icon>
+              </v-btn>
+            </div>
+          </v-stepper-content>
+
+          <v-stepper-content :step="2">
+            <p class="text-body-2">
+              Add each specimen that you tested, with its form and its data
+              file.
+            </p>
+            <v-row>
+              <v-col cols="12" md="4">
+                <specimen-list />
+              </v-col>
+              <v-col cols="12" md="8">
+                <v-alert v-if="!selected" type="info" text>
+                  Add at least one specimen.
+                </v-alert>
+                <!-- The key gives a new form to each specimen, with its sections open. -->
+                <div v-else :key="selected.id">
+                  <specimen-file :specimen="selected" />
+                  <intake-form
+                    :form-ref="selected.id"
+                    :fields="vocabulary.specimen_fields"
+                    :visible-keys="formState.visible_specimen_fields"
+                    :required-keys="formState.required_specimen_fields"
+                  />
+                  <clear-form-button
+                    class="mt-4"
+                    :form-ref="selected.id"
+                    target="the form of this specimen"
+                  />
+                </div>
+              </v-col>
+            </v-row>
+            <v-btn class="mt-4" outlined @click="goToStep(1)">
+              <v-icon left>mdi-chevron-left</v-icon>
+              Back
+            </v-btn>
+          </v-stepper-content>
+        </v-stepper-items>
+      </v-stepper>
     </template>
   </v-container>
 </template>
@@ -57,44 +120,76 @@
 <script>
 import ClearFormButton from "@/components/intake/ClearFormButton.vue";
 import IntakeForm from "@/components/intake/IntakeForm.vue";
+import SpecimenFile from "@/components/intake/SpecimenFile.vue";
+import SpecimenList from "@/components/intake/SpecimenList.vue";
 import { mapActions, mapGetters, mapState } from "vuex";
 
 export default {
   name: "NewDataUpload",
-  components: { ClearFormButton, IntakeForm },
+  components: { ClearFormButton, IntakeForm, SpecimenFile, SpecimenList },
+  data() {
+    return { step: 1 };
+  },
   computed: {
     ...mapState("intake", [
-      "forms",
+      "actionError",
       "formState",
-      "saveError",
-      "saveStatus",
+      "saveCount",
+      "selectedId",
+      "specimens",
       "startError",
       "vocabulary",
     ]),
-    ...mapGetters("intake", ["isReady"]),
-    errorCount() {
-      return this.countFindings("error");
+    ...mapGetters("intake", ["countFindings", "isReady", "saveError"]),
+    selected() {
+      return this.specimens.find(({ id }) => id === this.selectedId);
     },
-    warningCount() {
-      return this.countFindings("warning");
+    experimentErrors() {
+      return this.countFindings("experiment", "error");
+    },
+    specimenErrors() {
+      // Without any specimen, there is one error: add one.
+      return this.specimens.length === 0
+        ? 1
+        : this.specimens.reduce(
+            (sum, { id }) => sum + this.countFindings(id, "error"),
+            0
+          );
     },
     saveText() {
-      if (this.saveStatus === "saving") return "Saving...";
-      if (this.saveStatus === "saved")
-        return "Saved. You can continue later in this browser, within 30 days.";
-      return "";
+      if (this.saveCount > 0) return "Saving...";
+      if (!this.isReady || this.saveError) return "";
+      return "Saved. You can continue later in this browser, within 30 days.";
     },
   },
   created() {
     this.start();
   },
   methods: {
-    ...mapActions("intake", ["start"]),
-    countFindings(severity) {
-      return this.forms.experiment.findings.filter(
-        (finding) => finding.severity === severity
-      ).length;
+    ...mapActions("intake", ["saveAllForms", "start"]),
+    describeErrors(count) {
+      return count === 0 ? "Complete" : `${count} to fix`;
+    },
+    // The specimens depend on the experiment, so it must be correct first.
+    async goToStep(step) {
+      await this.saveAllForms();
+      if (step > 1 && (this.saveError || this.experimentErrors > 0)) {
+        this.$store.commit("intake/showAllMessages", "experiment");
+        this.step = 1;
+        await this.$nextTick();
+        this.$refs.experimentForm.focusFirstError();
+        return;
+      }
+      if (step === this.step) return;
+      this.step = step;
+      window.scrollTo({ top: 0 });
     },
   },
 };
 </script>
+
+<style scoped>
+.step {
+  cursor: pointer;
+}
+</style>

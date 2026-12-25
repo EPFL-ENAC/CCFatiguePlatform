@@ -1,5 +1,5 @@
 <!--
-  One field of the upload forms: a text, a number with its unit, a choice or a date.
+  One field of the upload forms: a text, a number, a choice, a date or a list of points.
 
   The backend describes the field and checks the answer. This component only shows
   them, and tells the form what the user does.
@@ -51,6 +51,13 @@
             </v-menu>
           </template>
         </v-text-field>
+        <point-list
+          v-else-if="field.value_type === 'point_list'"
+          :points="form.points"
+          v-bind="commonProps"
+          @change="$emit('change', { points: $event })"
+          @leave="$emit('leave')"
+        />
         <v-text-field
           v-else
           :value="value"
@@ -85,6 +92,7 @@
 </template>
 
 <script>
+import PointList from "@/components/intake/PointList.vue";
 import {
   dateFromApi,
   dateToApi,
@@ -100,6 +108,7 @@ const YES_NO = [
 
 export default {
   name: "IntakeField",
+  components: { PointList },
   props: {
     field: { type: Object, required: true },
     form: { type: Object, required: true },
@@ -160,6 +169,10 @@ export default {
       this.$nextTick(() => {
         this.$refs.dateInput.lazyValue = date;
       });
+    },
+    focus() {
+      this.$el.scrollIntoView({ block: "center" });
+      this.$el.querySelector("input")?.focus();
     },
     pickDate(date) {
       this.isCalendarOpen = false;

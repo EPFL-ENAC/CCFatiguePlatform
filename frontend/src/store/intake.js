@@ -1,5 +1,5 @@
 /*
- * What the data upload page remembers.
+ * What the data upload page remembers: the experiment, the specimens and their problems.
  *
  * The upload is a draft kept by the backend. The page sends each form shortly after
  * the user types, and shows the problems ("findings") that the backend returns.
@@ -23,9 +23,11 @@ const getSaver = (formRef) => (savers[formRef] = savers[formRef] ?? {});
 
 let startInProgress = null;
 
-const makeFormRecord = (form = makeEmptyForm()) => ({
+const makeFormRecord = (form) => ({
   form,
   findings: [],
+  // What the backend understood of the data file of a specimen.
+  summary: { row_count: 0, columns: [] },
   // The message "this field is required" waits until the user has seen the field.
   touched: {},
   showAll: false,
@@ -62,11 +64,16 @@ export default {
     vocabulary: null, // the fields, their choices and the units
     draftId: null,
     startError: "",
-    forms: {}, // the experiment is in forms.experiment
+    specimens: [], // { id, fileName }, in the order of the page
+    selectedId: null, // the specimen that the page shows
+    // The form of the experiment is forms.experiment, the others are forms[specimen id].
+    forms: {},
+    comparisonFindings: [], // the problems found by comparing the specimens
     formState: null, // the fields to show and to require
     fieldDimensions: {}, // the kind of unit of each field of the experiment
-    saveStatus: "", // "saving", "saved" or "error"
-    saveError: "",
+    saveCount: 0, // the number of saves in progress
+    saveErrors: {}, // for each form that is not saved, the reason
+    actionError: "", // why the last change of the specimens or of a file failed
   }),
 
   getters: {
@@ -84,9 +91,26 @@ export default {
     getAnswers: (state, getters) => (formRef) =>
       toApiAnswers(
         state.forms[formRef].form,
-        state.vocabulary.experiment_fields,
+        formRef === "experiment"
+          ? state.vocabulary.experiment_fields
+          : state.vocabulary.specimen_fields,
         getters.getUnitSymbols
       ),
+
+    getFindings: (state) => (formRef) =>
+      [
+        ...state.forms[formRef].findings,
+        ...state.comparisonFindings.filter(
+          ({ location }) => location.specimen_id === formRef
+        ),
+      ],
+
+    countFindings: (state, getters) => (formRef, severity) =>
+      getters
+        .getFindings(formRef)
+        .filter((finding) => finding.severity === severity).length,
+
+    saveError: (state) => Object.values(state.saveErrors)[0] ?? "",
   },
 
   mutations: {
@@ -107,6 +131,32 @@ export default {
       Vue.set(state.forms, "experiment", makeFormRecord(form));
     },
 
+    // Takes the list of specimens of the draft. The forms already open do not change,
+    // because they can have answers that are not saved yet.
+    setSpecimens(state, draft) {
+      const ids = draft.specimens.map(({ specimen_id: id }) => id);
+      state.specimens
+        .filter(({ id }) => !ids.includes(id))
+        .forEach(({ id }) => {
+          Vue.delete(state.forms, id);
+          Vue.delete(state.saveErrors, id);
+        });
+      draft.specimens.forEach(({ specimen_id: id, field_values: answers }) => {
+        if (state.forms[id]) return;
+        const form = fromApiAnswers(answers, state.vocabulary.specimen_fields);
+        Vue.set(state.forms, id, makeFormRecord(form));
+      });
+      state.specimens = draft.specimens.map((specimen) => ({
+        id: specimen.specimen_id,
+        fileName: specimen.data_file?.original_filename ?? "",
+      }));
+      if (!ids.includes(state.selectedId)) state.selectedId = ids[0] ?? null;
+    },
+
+    selectSpecimen(state, id) {
+      state.selectedId = id;
+    },
+
     // changes: { values: { field: text } }, { units: { field: unit } } or { points }
     changeForm(state, { formRef, changes }) {
       const { form } = state.forms[formRef];
@@ -118,8 +168,11 @@ export default {
     },
 
     clearForm(state, formRef) {
-      const { findings } = state.forms[formRef];
-      state.forms[formRef] = { ...makeFormRecord(), findings };
+      Object.assign(state.forms[formRef], {
+        form: makeEmptyForm(),
+        touched: {},
+        showAll: false,
+      });
     },
 
     touch(state, { formRef, key }) {
@@ -130,15 +183,35 @@ export default {
       state.forms[formRef].showAll = true;
     },
 
-    setSaveStatus(state, { status, error = "" }) {
-      state.saveStatus = status;
-      state.saveError = error;
+    startSave(state) {
+      state.saveCount++;
+    },
+
+    endSave(state, { formRef, error }) {
+      state.saveCount--;
+      // If the specimen was deleted during the save, its error does not matter.
+      if (error && state.forms[formRef])
+        Vue.set(state.saveErrors, formRef, error);
+      else Vue.delete(state.saveErrors, formRef);
+    },
+
+    setActionError(state, message) {
+      state.actionError = message;
     },
 
     applyExperimentFeedback(state, feedback) {
       state.forms.experiment.findings = feedback.findings;
       state.formState = feedback.form_state;
       state.fieldDimensions = feedback.field_dimensions;
+    },
+
+    applySpecimenFeedback(state, { findings, summary }) {
+      const record = state.forms[summary.specimen_id];
+      if (record) Object.assign(record, { findings, summary });
+    },
+
+    applyComparison(state, { findings }) {
+      state.comparisonFindings = findings;
     },
   },
 
@@ -154,21 +227,30 @@ export default {
       return startInProgress;
     },
 
-    async loadDraft({ state, commit, dispatch }) {
+    async loadDraft({ state, getters, commit, dispatch }) {
       const api = this._vm.$intakeApi;
       commit("setStartError", "");
       try {
         if (!state.vocabulary)
           commit("setVocabulary", await api.getVocabulary());
-        if (!state.draftId) commit("openDraft", await openDraft(api));
+        if (!state.draftId) {
+          let draft = await openDraft(api);
+          // The page starts with one specimen to fill in.
+          if (draft.specimens.length === 0)
+            draft = await api.addSpecimen(draft.draft_id);
+          commit("openDraft", draft);
+          commit("setSpecimens", draft);
+        }
       } catch (error) {
         commit("setStartError", describeError(error));
         return;
       }
       // The answer of the first save tells which fields to show.
       await dispatch("saveForm", "experiment");
-      commit("setStartError", state.saveError);
+      commit("setStartError", getters.saveError);
     },
+
+    // --- The forms ---
 
     // A choice is saved at once. For a text, we wait until the user stops typing.
     changeForm({ commit, dispatch }, { formRef, changes, immediate = false }) {
@@ -193,6 +275,12 @@ export default {
       return dispatch("saveForm", formRef);
     },
 
+    saveAllForms({ state, dispatch }) {
+      return Promise.all(
+        Object.keys(state.forms).map((formRef) => dispatch("saveForm", formRef))
+      );
+    },
+
     // Saves a form if it changed. At the end, the page shows the problems of the latest
     // answers, unless the save failed: then the next call tries again.
     saveForm({ dispatch }, formRef) {
@@ -206,31 +294,110 @@ export default {
       return saver.inProgress;
     },
 
-    async sendForm({ state, getters, commit }, formRef) {
+    async sendForm({ state, getters, commit, dispatch }, formRef) {
       const saver = getSaver(formRef);
       const getCurrent = () => JSON.stringify(getters.getAnswers(formRef));
-      // The form can change during a save, so we compare again after each one.
-      while (saver.saved !== getCurrent()) {
+      const isOpen = () => formRef in state.forms;
+      // During a save, the form can change, and the specimen can be deleted.
+      while (isOpen() && saver.saved !== getCurrent()) {
         const sent = getCurrent();
-        commit("setSaveStatus", { status: "saving" });
+        commit("startSave");
         try {
-          const feedback = await this._vm.$intakeApi.saveExperiment(
-            state.draftId,
-            JSON.parse(sent)
-          );
-          saver.saved = sent;
-          // This can change the units offered, and so the answers to send.
-          if (sent === getCurrent())
-            commit("applyExperimentFeedback", feedback);
-          commit("setSaveStatus", { status: "saved" });
-        } catch (error) {
-          commit("setSaveStatus", {
-            status: "error",
-            error: describeError(error),
+          const feedback = await dispatch("sendAnswers", {
+            formRef,
+            answers: JSON.parse(sent),
           });
+          // This can change the units offered, and so the answers to send.
+          if (isOpen() && sent === getCurrent())
+            await dispatch("applyFeedback", { formRef, feedback });
+          saver.saved = sent;
+          commit("endSave", { formRef });
+        } catch (error) {
+          commit("endSave", { formRef, error: describeError(error) });
           return;
         }
       }
+    },
+
+    sendAnswers({ state }, { formRef, answers }) {
+      const api = this._vm.$intakeApi;
+      return formRef === "experiment"
+        ? api.saveExperiment(state.draftId, answers)
+        : api.saveSpecimen(state.draftId, formRef, answers);
+    },
+
+    async applyFeedback({ commit, dispatch }, { formRef, feedback }) {
+      if (formRef === "experiment") {
+        commit("applyExperimentFeedback", feedback);
+        // The specimens depend on the experiment, so the backend checked them again.
+        const { specimens, comparison } = feedback.specimens_feedback;
+        specimens.forEach((item) => commit("applySpecimenFeedback", item));
+        commit("applyComparison", comparison);
+      } else {
+        commit("applySpecimenFeedback", feedback);
+        await dispatch("compareSpecimens");
+      }
+    },
+
+    // --- The specimens and their files ---
+
+    addSpecimen({ state, commit, dispatch }) {
+      return dispatch("tryAction", async (api) => {
+        const draft = await api.addSpecimen(state.draftId);
+        const id = draft.specimens[draft.specimens.length - 1].specimen_id;
+        commit("setSpecimens", draft);
+        commit("selectSpecimen", id);
+        await dispatch("checkSpecimen", id);
+        await dispatch("compareSpecimens");
+      });
+    },
+
+    moveSpecimen({ state, commit, dispatch }, { id, position }) {
+      return dispatch("tryAction", async (api) => {
+        const draft = await api.moveSpecimen(state.draftId, id, position);
+        commit("setSpecimens", draft);
+        // The messages contain the positions of the specimens.
+        await dispatch("compareSpecimens");
+      });
+    },
+
+    removeSpecimen({ state, commit, dispatch }, id) {
+      return dispatch("tryAction", async (api) => {
+        const draft = await api.removeSpecimen(state.draftId, id);
+        commit("setSpecimens", draft);
+        await dispatch("compareSpecimens");
+      });
+    },
+
+    saveDataFile({ state, commit, dispatch }, { id, file }) {
+      return dispatch("tryAction", async (api) => {
+        const draft = await api.saveDataFile(state.draftId, id, file);
+        commit("setSpecimens", draft);
+        await dispatch("checkSpecimen", id);
+      });
+    },
+
+    // Runs a change of the draft, and shows the reason if it fails.
+    async tryAction({ commit }, action) {
+      commit("setActionError", "");
+      try {
+        await action(this._vm.$intakeApi);
+      } catch (error) {
+        commit("setActionError", describeError(error));
+      }
+    },
+
+    async checkSpecimen({ state, commit }, id) {
+      const api = this._vm.$intakeApi;
+      commit(
+        "applySpecimenFeedback",
+        await api.checkSpecimen(state.draftId, id)
+      );
+    },
+
+    async compareSpecimens({ state, commit }) {
+      const api = this._vm.$intakeApi;
+      commit("applyComparison", await api.compareSpecimens(state.draftId));
     },
   },
 };

@@ -136,6 +136,10 @@ class FormChecker:
             self.add_error(
                 field.key, CHOICE_NOT_ALLOWED, f"'{field.label}' must be yes or no."
             )
+        elif parsed.is_value_invalid and field.value_type == "point_list":
+            self.add_error(
+                field.key, NUMBER_INVALID, "Each point needs two numbers, x and y."
+            )
         elif parsed.is_value_invalid:
             self.add_error(
                 field.key,
