@@ -103,6 +103,11 @@ export default {
     },
   },
   methods: {
+    // Takes the user to the problems of the file.
+    showProblems() {
+      if (this.summary) this.isDialogOpen = true;
+      else this.$el.scrollIntoView({ block: "center" });
+    },
     async sendFile(event) {
       const [file] = event.target.files;
       // So that the user can choose the same file again, after a correction.

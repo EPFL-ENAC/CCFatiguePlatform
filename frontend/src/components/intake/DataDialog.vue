@@ -11,7 +11,12 @@
       <v-card-title>
         {{ specimen.fileName }}
         <v-spacer />
-        <v-btn depressed color="primary" @click="$emit('input', false)">
+        <v-btn
+          ref="close"
+          depressed
+          color="primary"
+          @click="$emit('input', false)"
+        >
           Close
         </v-btn>
       </v-card-title>
@@ -50,6 +55,15 @@ export default {
   },
   computed: {
     ...mapState("intake", ["actionError", "isChanging"]),
+  },
+  watch: {
+    // The fields are disabled during a change, so they lose the focus. Without any focus,
+    // the Escape key does not close the window.
+    async isChanging(isChanging) {
+      await this.$nextTick();
+      if (!isChanging && document.activeElement === document.body)
+        this.$refs.close?.$el.focus({ preventScroll: true });
+    },
   },
 };
 </script>

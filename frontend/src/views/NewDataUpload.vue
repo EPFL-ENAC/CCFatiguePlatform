@@ -49,6 +49,10 @@
             Specimens and data files
             <small>{{ describeErrors(specimenErrors) }}</small>
           </v-stepper-step>
+          <v-divider />
+          <v-stepper-step :step="3" class="step" @click="goToStep(3)">
+            Review and submit
+          </v-stepper-step>
         </v-stepper-header>
 
         <v-stepper-items>
@@ -91,8 +95,9 @@
                 </v-alert>
                 <!-- The key gives a new form to each specimen, with its sections open. -->
                 <div v-else :key="selected.id">
-                  <specimen-file :specimen="selected" />
+                  <specimen-file ref="specimenFile" :specimen="selected" />
                   <intake-form
+                    ref="specimenForm"
                     :form-ref="selected.id"
                     :fields="vocabulary.specimen_fields"
                     :visible-keys="formState.visible_specimen_fields"
@@ -106,10 +111,22 @@
                 </div>
               </v-col>
             </v-row>
-            <v-btn class="mt-4" outlined @click="goToStep(1)">
-              <v-icon left>mdi-chevron-left</v-icon>
-              Back
-            </v-btn>
+            <div class="d-flex mt-4">
+              <v-btn outlined @click="goToStep(1)">
+                <v-icon left>mdi-chevron-left</v-icon>
+                Back
+              </v-btn>
+              <v-spacer />
+              <v-btn color="primary" depressed @click="goToStep(3)">
+                Next: review
+                <v-icon right>mdi-chevron-right</v-icon>
+              </v-btn>
+            </div>
+          </v-stepper-content>
+
+          <v-stepper-content :step="3">
+            <!-- Created at each visit, so the checks run again. -->
+            <review-step v-if="step === 3" @back="goToStep(2)" @edit="edit" />
           </v-stepper-content>
         </v-stepper-items>
       </v-stepper>
@@ -120,13 +137,20 @@
 <script>
 import ClearFormButton from "@/components/intake/ClearFormButton.vue";
 import IntakeForm from "@/components/intake/IntakeForm.vue";
+import ReviewStep from "@/components/intake/ReviewStep.vue";
 import SpecimenFile from "@/components/intake/SpecimenFile.vue";
 import SpecimenList from "@/components/intake/SpecimenList.vue";
-import { mapActions, mapGetters, mapState } from "vuex";
+import { mapActions, mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   name: "NewDataUpload",
-  components: { ClearFormButton, IntakeForm, SpecimenFile, SpecimenList },
+  components: {
+    ClearFormButton,
+    IntakeForm,
+    ReviewStep,
+    SpecimenFile,
+    SpecimenList,
+  },
   data() {
     return { step: 1 };
   },
@@ -168,22 +192,37 @@ export default {
   },
   methods: {
     ...mapActions("intake", ["saveAllForms", "start"]),
+    ...mapMutations("intake", ["selectSpecimen", "showAllMessages"]),
     describeErrors(count) {
       return count === 0 ? "Complete" : `${count} to fix`;
     },
-    // The specimens depend on the experiment, so it must be correct first.
+    // The user can always go back, but a step must be correct before the next one.
     async goToStep(step) {
       await this.saveAllForms();
-      if (step > 1 && (this.saveError || this.experimentErrors > 0)) {
-        this.$store.commit("intake/showAllMessages", "experiment");
-        this.step = 1;
-        await this.$nextTick();
-        this.$refs.experimentForm.focusFirstError();
-        return;
-      }
-      if (step === this.step) return;
-      this.step = step;
+      if (step > 1 && this.experimentErrors > 0) return this.showStepErrors(1);
+      if (step > 2 && this.specimenErrors > 0) return this.showStepErrors(2);
+      // After a failed save, stay here: the message is at the top of the page.
+      if (!this.saveError) this.step = step;
       window.scrollTo({ top: 0 });
+    },
+    async showStepErrors(step) {
+      this.step = step;
+      const ids = this.specimens.map(({ id }) => id);
+      (step === 1 ? ["experiment"] : ids).forEach(this.showAllMessages);
+      if (step === 2) {
+        const wrong = ids.find((id) => this.countFindings(id, "error") > 0);
+        if (!wrong) return;
+        this.selectSpecimen(wrong);
+      }
+      await this.$nextTick();
+      if (step === 1) this.$refs.experimentForm.focusFirstError();
+      else if (!(await this.$refs.specimenForm.focusFirstError()))
+        this.$refs.specimenFile.showProblems();
+    },
+    edit(formRef) {
+      if (formRef === "experiment") return this.goToStep(1);
+      this.selectSpecimen(formRef);
+      return this.goToStep(2);
     },
   },
 };

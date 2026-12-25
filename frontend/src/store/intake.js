@@ -406,10 +406,22 @@ export default {
       });
     },
 
-    async getRows({ state, commit }, { id, firstRow, lastRow }) {
-      const api = this._vm.$intakeApi;
+    getRows({ state, dispatch }, { id, firstRow, lastRow }) {
+      return dispatch("tryRead", (api) =>
+        api.getRows(state.draftId, id, firstRow, lastRow)
+      );
+    },
+
+    // Runs all the checks again, before the submission.
+    checkDraft({ state, commit, dispatch }) {
+      commit("setActionError", "");
+      return dispatch("tryRead", (api) => api.checkDraft(state.draftId));
+    },
+
+    // Asks something to the backend. Returns null and shows the reason if it fails.
+    async tryRead({ commit }, read) {
       try {
-        return await api.getRows(state.draftId, id, firstRow, lastRow);
+        return await read(this._vm.$intakeApi);
       } catch (error) {
         commit("setActionError", describeError(error));
         return null;

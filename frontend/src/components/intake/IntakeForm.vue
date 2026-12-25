@@ -164,10 +164,10 @@ export default {
           (code !== "FIELD_REQUIRED" || touched[key] || showAll)
       );
     },
-    // Takes the user to the first field that has an error, if there is one.
+    // Takes the user to the first field that has an error. Returns false if there is none.
     async focusFirstError() {
       const section = this.sections.find(({ errorCount }) => errorCount > 0);
-      if (!section) return;
+      if (!section) return false;
       if (this.closedTitles.includes(section.title)) {
         this.closedTitles = this.closedTitles.filter(
           (title) => title !== section.title
@@ -176,6 +176,7 @@ export default {
         await new Promise((resolve) => setTimeout(resolve, OPENING_TIME_MS));
       }
       this.$refs[section.firstToFix][0].focus();
+      return true;
     },
   },
 };
