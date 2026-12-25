@@ -40,13 +40,20 @@ for name, value in DUMMY_SECRETS.items():
 
 def send_request(app, method, path, query="", body=b"", content_type=""):
     """Send a request to an app, and return the status and the content."""
+    headers = {"content-type": content_type}
+    status, _, content = send_raw_request(app, method, path, headers, query, body)
+    return status, json.loads(content)
+
+
+def send_raw_request(app, method, path, headers, query="", body=b""):
+    """Send a request to an app, and return the status, the headers and the bytes."""
     messages = []
     scope = {
         "type": "http",
         "method": method,
         "path": path,
         "query_string": query.encode(),
-        "headers": [(b"content-type", content_type.encode())],
+        "headers": [(name.encode(), text.encode()) for name, text in headers.items()],
     }
 
     async def receive():
@@ -57,7 +64,8 @@ def send_request(app, method, path, query="", body=b"", content_type=""):
 
     asyncio.run(app(scope, receive, send))
     content = b"".join(message.get("body", b"") for message in messages)
-    return messages[0]["status"], json.loads(content)
+    answer = {name.decode(): text.decode() for name, text in messages[0]["headers"]}
+    return messages[0]["status"], answer, content
 
 
 @pytest.fixture

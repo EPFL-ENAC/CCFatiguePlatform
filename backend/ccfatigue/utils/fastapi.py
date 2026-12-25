@@ -1,7 +1,8 @@
 from math import isnan
 from typing import Any, List, Set, TypeVar
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from fastapi_pagination.default import Page
 from pydantic.main import BaseModel
@@ -41,6 +42,15 @@ async def get_page(
         __get_non_nan,
     )
     return page
+
+
+def answer_unexpected_error(_request: Request, _error: Exception) -> JSONResponse:
+    """
+    Answer when the backend crashes. The server writes the error in the logs.
+    """
+    return JSONResponse(
+        {"detail": "The server had an unexpected problem. Try again later."}, 500
+    )
 
 
 def use_route_names_as_operation_ids(app: FastAPI) -> None:

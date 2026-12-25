@@ -8,7 +8,6 @@ settings = Dynaconf(
     load_dotenv=True,
     settings_files=[],
     validators=[
-        Validator("cors_enabled", default=False),
         Validator("root_path", default=""),
         Validator("postgres_host", default="localhost"),
         Validator("postgres_port", default=5432),
@@ -18,6 +17,11 @@ settings = Dynaconf(
         Validator("data_path", default="../Data"),
         # Folder of the uploaded files and of the stored curves
         Validator("storage_path", default="../storage"),
+
+        # Admins. The first one is added at the start, if there is no admin yet.
+        Validator("first_admin_email", default=""),
+        # Only on your computer: log in with this email, without any password.
+        Validator("dev_login_email", default=""),
 
         # Email settings (new)
         Validator("mail_from", must_exist=True),

@@ -28,8 +28,15 @@ mail_port=your_mailport
 mail_tls=True/False
 mail_ssl=True/False
 recipient_email=receiver@email.com
+first_admin_email=first.admin@email.com
 EOF
 ```
+
+`first_admin_email` is the first person who can log in on the page `/admin`. It is only used
+when the list of admins is empty.
+
+The EPFL login is not connected yet, so nobody can log in. On your computer only, add
+`dev_login_email` with the email of an admin: the button then logs in without any password.
 
 ## First time setup
 

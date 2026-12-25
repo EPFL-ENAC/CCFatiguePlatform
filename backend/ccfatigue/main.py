@@ -1,17 +1,30 @@
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+import logging
+
+from fastapi import FastAPI
 from fastapi_pagination import add_pagination
+from sqlalchemy.orm import Session
 
 from ccfatigue import __name__, __version__
+from ccfatigue.auth.admin_session import LoginRefusedError, add_first_admin
 from ccfatigue.config import settings
 from ccfatigue.intake.drafts.draft_service import DraftError
-from ccfatigue.routers import analysis, experiments, intake, root, tests
-from ccfatigue.utils.fastapi import use_route_names_as_operation_ids
+from ccfatigue.routers import analysis, auth, experiments, intake, root, tests
+from ccfatigue.services.database import sync_engine
+from ccfatigue.utils.fastapi import (
+    answer_unexpected_error,
+    use_route_names_as_operation_ids,
+)
 from init_db import upgrade_database
 
-
 upgrade_database()
+with Session(sync_engine) as session:
+    add_first_admin(session, settings.first_admin_email)
+
+if settings.dev_login_email:
+    logging.getLogger(__name__).warning(
+        "DEVELOPMENT LOGIN is on: everyone can log in as an admin. "
+        "Never use DEV_LOGIN_EMAIL on a server."
+    )
 
 app = FastAPI(
     title=__name__,
@@ -19,41 +32,14 @@ app = FastAPI(
     root_path=settings.root_path,
 )
 
-
-
-
-### NEW MIDDLEWARE START
-import traceback
-
-@app.middleware("http")
-async def catch_exceptions_middleware(request: Request, call_next):
-    try:
-        return await call_next(request)
-    except Exception as e:
-        traceback.print_exc()  # Print error in the terminal
-        return JSONResponse(
-            status_code=500,
-            content={"detail": str(e)},
-        )
-### NEW MIDDLEWARE END
-
-if settings.cors_enabled:
-    print("cors enabled")
-else:
-    print("cors disabled")
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
 app.include_router(root.router)
 app.include_router(experiments.router)
 app.include_router(tests.router)
 app.include_router(analysis.router)
 app.include_router(intake.router)
+app.include_router(auth.router)
 app.add_exception_handler(DraftError, intake.answer_draft_error)
+app.add_exception_handler(LoginRefusedError, auth.answer_login_refused)
+app.add_exception_handler(Exception, answer_unexpected_error)
 add_pagination(app)
 use_route_names_as_operation_ids(app)

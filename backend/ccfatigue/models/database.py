@@ -233,3 +233,14 @@ class UserAccount(Base):
     created_at = Column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class AdminSession(Base):
+    """An admin who is logged in. It is deleted at the logout."""
+
+    __tablename__ = "admin_session"
+    token_hash = Column(String, primary_key=True)
+
+    # Without the admin, there is no session any more.
+    user_id = Column(ForeignKey("user_account.id", ondelete="CASCADE"), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)

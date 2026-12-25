@@ -29,6 +29,7 @@ TABLES = {
     "test_result",
     "data_file",
     "user_account",
+    "admin_session",
 }
 
 

@@ -15,7 +15,8 @@ config = context.config
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # The migrations run inside the backend: its own logs must continue.
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 
 # Inject sqlalchemy.url

@@ -22,6 +22,8 @@ const CCFatigueAnalysis = () =>
   import(
     /* webpackChunkName: "ccfatigue_analysis" */ "../views/CCFatigueAnalysis.vue"
   );
+const AdminView = () =>
+  import(/* webpackChunkName: "admin" */ "../views/AdminView.vue");
 const AboutView = () =>
   import(/* webpackChunkName: "about" */ "../views/AboutView.vue");
 
@@ -81,6 +83,12 @@ const routes = [
     path: "/ccfatigue_analysis",
     name: "CCFatigueAnalysis",
     component: CCFatigueAnalysis,
+  },
+  // There is no link to it in the menu.
+  {
+    path: "/admin",
+    name: "Admin",
+    component: AdminView,
   },
   {
     path: "/about",
