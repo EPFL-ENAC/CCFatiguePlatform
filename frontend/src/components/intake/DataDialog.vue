@@ -28,6 +28,18 @@
         <finding-alerts :findings="fileFindings" />
         <h2 class="text-subtitle-1 font-weight-medium">1. The columns</h2>
         <column-table :specimen-id="specimen.id" />
+        <v-btn
+          v-if="copyCount > 0"
+          :disabled="isChanging"
+          class="mt-2"
+          small
+          outlined
+          color="primary"
+          @click="$store.dispatch('intake/copyColumns', specimen.id)"
+        >
+          Use my choices for {{ copyCount }} other
+          {{ "file" | pluralize(copyCount) }} with the same columns
+        </v-btn>
         <h2 class="text-subtitle-1 font-weight-medium mt-6 mb-2">
           2. The cells
         </h2>
@@ -41,7 +53,7 @@
 import CellNavigator from "@/components/intake/CellNavigator.vue";
 import ColumnTable from "@/components/intake/ColumnTable.vue";
 import FindingAlerts from "@/components/intake/FindingAlerts.vue";
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 
 export default {
   name: "DataDialog",
@@ -55,6 +67,12 @@ export default {
   },
   computed: {
     ...mapState("intake", ["actionError", "isChanging"]),
+    ...mapGetters("intake", ["getColumnsToCopy"]),
+    // The number of files that can take the same choices.
+    copyCount() {
+      const copies = this.getColumnsToCopy(this.specimen.id);
+      return new Set(copies.map(({ id }) => id)).size;
+    },
   },
   watch: {
     // The fields are disabled during a change, so they lose the focus. Without any focus,

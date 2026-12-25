@@ -149,7 +149,11 @@ def _check_duplicates(checker: FileChecker, columns: list[ResolvedColumn]) -> No
 def _check_missing_columns(
     checker: FileChecker, columns: list[ResolvedColumn], experiment_answers: dict
 ) -> None:
-    """The calculations need some columns, and the control mode another one."""
+    """
+    The calculations need some columns.
+
+    They do not need the column of the control mode, so its absence does not block.
+    """
     # A column with a wrong unit is not missing: it already has its own error.
     present = {
         column.concept.key
@@ -173,6 +177,7 @@ def _check_missing_columns(
             f"The control mode is '{control_mode}', but the file has no column "
             f"{_join_labels([controlled])}.",
             "Add the column, or check the control mode.",
+            Severity.WARNING,
         )
 
 

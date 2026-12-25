@@ -121,6 +121,13 @@ def test_column_of_the_control_mode(experiment, control_mode, codes):
     assert [finding.code for finding in findings] == codes
 
 
+def test_a_missing_column_of_the_control_mode_does_not_block():
+    """The published test of Mannino (2023) has the strain, not the displacement."""
+    experiment = {**QUASI_STATIC, **make_values(control_mode="Displacement Controlled")}
+    [finding] = check("Load [N],exx [-]", experiment)
+    assert finding.severity == "warning"
+
+
 def test_each_specimen_needs_a_file():
     assert check_file_attached(SPECIMEN_ID, is_attached=True) == []
     [finding] = check_file_attached(SPECIMEN_ID, is_attached=False)

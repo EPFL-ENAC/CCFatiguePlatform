@@ -27,11 +27,15 @@ class FileChecker:
         self.specimen_id = specimen_id
         self.findings: list[Finding] = []
 
-    def add_to_file(self, code: str, message: str, suggestion: str) -> None:
-        """Report an error of the whole file, next to the file in the form."""
-        self.add_to_field(
-            DATA_FILE_FIELD_KEY, code, Severity.ERROR, message, suggestion
-        )
+    def add_to_file(
+        self,
+        code: str,
+        message: str,
+        suggestion: str,
+        severity: Severity = Severity.ERROR,
+    ) -> None:
+        """Report a problem of the whole file, next to the file in the form."""
+        self.add_to_field(DATA_FILE_FIELD_KEY, code, severity, message, suggestion)
 
     def add_to_field(
         self,

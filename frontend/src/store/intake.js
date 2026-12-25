@@ -42,6 +42,12 @@ function describeError(error) {
   return "The server does not answer correctly. Please try again.";
 }
 
+// What the user chose for a column, as the backend expects it.
+const toOverride = ({ status, concept_key, unit_symbol }) =>
+  status === "ignored"
+    ? { is_ignored: true }
+    : { concept_key, unit: unit_symbol };
+
 // Returns the draft of the last visit, or a new one.
 async function openDraft(api) {
   const draftId = localStorage.getItem(DRAFT_ID_KEY);
@@ -113,6 +119,30 @@ export default {
       getters
         .getFindings(formRef)
         .filter((finding) => finding.severity === severity).length,
+
+    // The choices of the user in one file that the other files with the same headers do
+    // not have yet: { id, columnIndex, override }.
+    getColumnsToCopy: (state) => (sourceId) => {
+      const getColumns = (id) => state.forms[id].summary.columns;
+      const getHeaders = (id) =>
+        JSON.stringify(getColumns(id).map((column) => column.raw_header));
+      const chosen = getColumns(sourceId).filter(
+        ({ source }) => source === "user"
+      );
+      return state.specimens
+        .filter(({ id }) => getHeaders(id) === getHeaders(sourceId))
+        .flatMap(({ id }) =>
+          chosen.map((column) => ({
+            id,
+            columnIndex: column.column_index,
+            override: toOverride(column),
+          }))
+        )
+        .filter(({ id, columnIndex, override }) => {
+          const current = toOverride(getColumns(id)[columnIndex]);
+          return JSON.stringify(current) !== JSON.stringify(override);
+        });
+    },
 
     saveError: (state) => Object.values(state.saveErrors)[0] ?? "",
   },
@@ -406,6 +436,19 @@ export default {
         id,
         send: (api) =>
           api.correctColumn(state.draftId, id, columnIndex, override),
+      });
+    },
+
+    copyColumns({ state, getters, commit, dispatch }, sourceId) {
+      return dispatch("tryAction", async (api) => {
+        const copies = getters.getColumnsToCopy(sourceId);
+        for (const { id, columnIndex, override } of copies)
+          commit(
+            "setSpecimens",
+            await api.correctColumn(state.draftId, id, columnIndex, override)
+          );
+        for (const id of new Set(copies.map((copy) => copy.id)))
+          await dispatch("checkSpecimen", id);
       });
     },
 
