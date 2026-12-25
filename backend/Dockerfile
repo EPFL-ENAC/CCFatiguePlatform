@@ -30,7 +30,6 @@ RUN apt-get update && apt-get install -y \
     musl-dev \
     libpq-dev \
     libffi-dev \
-    tree \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=poetry-stage /app/requirements.txt /app
@@ -42,6 +41,5 @@ COPY ./alembic.ini /app/
 COPY ./init_db.py /app/
 COPY ./alembic /app/alembic
 COPY ./ccfatigue /app/ccfatigue
-COPY ./preprocessing /app/preprocessing
 
 CMD [ "uvicorn", "ccfatigue.main:app", "--host", "0.0.0.0", "--port", "80" ]

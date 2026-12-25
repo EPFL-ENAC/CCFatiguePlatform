@@ -49,16 +49,6 @@
       "module": "ccfatigue.import_datasets",
       "cwd": "${workspaceFolder}/backend",
       "envFile": "${workspaceFolder}/secrets/.env"
-    },
-    {
-      "name": "backend: preprocessing",
-      "type": "python",
-      "request": "launch",
-      "module": "tst_preprocessing",
-      "args": [
-        "--save",
-      ],
-      "cwd": "${workspaceFolder}/backend/preprocessing",
     }
   ]
 }

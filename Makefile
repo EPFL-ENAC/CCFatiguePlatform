@@ -15,14 +15,11 @@ install-frontend:
 	$(MAKE) -C frontend install
 
 # generation -> run all auto-generated things 
-generation: api preprocessing
+generation: api
 
 api:
 	$(MAKE) -C backend api
 	$(MAKE) -C frontend api
-
-preprocessing:
-	$(MAKE) -C backend/preprocessing run
 
 
 # dev-* -> run things localy for dev/testing

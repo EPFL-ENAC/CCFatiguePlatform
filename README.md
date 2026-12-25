@@ -4,22 +4,13 @@ CCFatiguePlatform is an initiative from CCLab that aims to develop a web applica
 
 [Demo](https://ccfatigue-test.epfl.ch/)
 
-## Data Convention 
+## Upload a dataset
 
-A detailed guide for uploading data is available at: frontend/public/downloads/Upload_guide.pdf.
+Use the page "Material database > Data upload" of the website. It shows the fields to fill
+in, and checks the answers and the files.
 
-For each experiment, a complete .xls metadata file and one .csv file per specimen are required.
-
-# TST XLS file standards
-
-A ready-to-use metadata template is provided in each downloadable folder located in frontend/public/downloads/.
-
-## TST CSV files standards (column names must be exact, where # is replaced by a number) :
-
-Each experiment type have different mandatory columns. 
-Make sure to read carefully the dedicated guide inside each downloadable folder in frontend/public/downloads/.  
-Additionally, an example .csv file is provided alongside the guide.
-
+Each specimen has one data file, `.csv` or `.xlsx`. The first row contains the name and the
+unit of each column, for example `Load [kN]`.
 
 # How to use on your desktop
 
@@ -76,12 +67,6 @@ make dev-frontend
 ```
 
 # Dev tools
-
-## Run Preprocessing
-
-```bash
-make preprocessing
-```
 
 ## Re-generate API bindings btw backend and frontend
 

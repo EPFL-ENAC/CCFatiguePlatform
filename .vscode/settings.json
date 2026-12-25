@@ -5,8 +5,7 @@
   "explorer.decorations.colors": true,
   "python.analysis.stubPath": "${workspaceFolder}/backend/",
   "python.analysis.extraPaths": [
-    "${workspaceFolder}/backend/.venv/Lib/site-packages",
-    "${workspaceFolder}/backend/preprocessing"
+    "${workspaceFolder}/backend/.venv/Lib/site-packages"
   ],
   "python.analysis.typeCheckingMode": "basic",
   "python.defaultInterpreterPath": "${workspaceFolder}/backend/.venv",

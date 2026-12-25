@@ -9,7 +9,6 @@ from ccfatigue.intake.drafts.draft_service import DraftError
 from ccfatigue.routers import analysis, experiments, intake, root, tests
 from ccfatigue.utils.fastapi import use_route_names_as_operation_ids
 from init_db import upgrade_database
-from ccfatigue.routes import dataset_integration
 
 
 upgrade_database()
@@ -58,5 +57,3 @@ app.include_router(intake.router)
 app.add_exception_handler(DraftError, intake.answer_draft_error)
 add_pagination(app)
 use_route_names_as_operation_ids(app)
-
-app.include_router(dataset_integration.router)

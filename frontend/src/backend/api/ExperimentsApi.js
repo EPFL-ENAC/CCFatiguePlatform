@@ -12,7 +12,6 @@
  */
 
 import ApiClient from "../ApiClient";
-import ExperimentDataPreprocessed from "../model/ExperimentDataPreprocessed";
 import FatigueTest from "../model/FatigueTest";
 import PageExperimentModel from "../model/PageExperimentModel";
 import QuasiStaticTest from "../model/QuasiStaticTest";
@@ -280,59 +279,5 @@ export default class ExperimentsApi {
         return response_and_data.data;
       }
     );
-  }
-
-  /**
-   * Post Data Preprocess Check V2
-   * @param {File} file
-   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link module:model/ExperimentDataPreprocessed} and HTTP response
-   */
-  postDataPreprocessCheckV2WithHttpInfo(file) {
-    let postBody = null;
-    // verify the required parameter 'file' is set
-    if (file === undefined || file === null) {
-      throw new Error(
-        "Missing the required parameter 'file' when calling postDataPreprocessCheckV2"
-      );
-    }
-
-    let pathParams = {};
-    let queryParams = {};
-    let headerParams = {};
-    let formParams = {
-      file: file,
-    };
-
-    let authNames = [];
-    let contentTypes = ["multipart/form-data"];
-    let accepts = ["application/json"];
-    let returnType = ExperimentDataPreprocessed;
-    return this.apiClient.callApi(
-      "/experiments/data_preprocess_check",
-      "POST",
-      pathParams,
-      queryParams,
-      headerParams,
-      formParams,
-      postBody,
-      authNames,
-      contentTypes,
-      accepts,
-      returnType,
-      null
-    );
-  }
-
-  /**
-   * Post Data Preprocess Check V2
-   * @param {File} file
-   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link module:model/ExperimentDataPreprocessed}
-   */
-  postDataPreprocessCheckV2(file) {
-    return this.postDataPreprocessCheckV2WithHttpInfo(file).then(function (
-      response_and_data
-    ) {
-      return response_and_data.data;
-    });
   }
 }

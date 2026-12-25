@@ -274,47 +274,6 @@
         }
       }
     },
-    "/experiments/data_preprocess_check": {
-      "post": {
-        "tags": [
-          "experiments"
-        ],
-        "summary": "Post Data Preprocess Check V2",
-        "operationId": "post_data_preprocess_check_v2",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_post_data_preprocess_check_v2_experiments_data_preprocess_check_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Experiment_Data_Preprocessed"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/tests": {
       "get": {
         "tags": [
@@ -2214,79 +2173,6 @@
           }
         }
       }
-    },
-    "/experiments/integrate_dataset": {
-      "post": {
-        "summary": "Integrate Dataset",
-        "operationId": "integrate_dataset_experiments_integrate_dataset_post",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_integrate_dataset_experiments_integrate_dataset_post"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/downloads_zip": {
-      "get": {
-        "summary": "Download Zip",
-        "operationId": "download_zip_downloads_zip_get",
-        "parameters": [
-          {
-            "required": true,
-            "schema": {
-              "title": "Folder Name",
-              "type": "string"
-            },
-            "name": "folder_name",
-            "in": "query"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "components": {
@@ -2329,34 +2215,6 @@
           }
         },
         "description": "App Info"
-      },
-      "Body_integrate_dataset_experiments_integrate_dataset_post": {
-        "title": "Body_integrate_dataset_experiments_integrate_dataset_post",
-        "required": [
-          "file"
-        ],
-        "type": "object",
-        "properties": {
-          "file": {
-            "title": "File",
-            "type": "string",
-            "format": "binary"
-          }
-        }
-      },
-      "Body_post_data_preprocess_check_v2_experiments_data_preprocess_check_post": {
-        "title": "Body_post_data_preprocess_check_v2_experiments_data_preprocess_check_post",
-        "required": [
-          "file"
-        ],
-        "type": "object",
-        "properties": {
-          "file": {
-            "title": "File",
-            "type": "string",
-            "format": "binary"
-          }
-        }
       },
       "Body_run_cld_file_analysis_cld_file_post": {
         "title": "Body_run_cld_file_analysis_cld_file_post",
@@ -3133,25 +2991,6 @@
           "fatigue_frequency": {
             "title": "Fatigue Frequency",
             "type": "number"
-          }
-        }
-      },
-      "Experiment_Data_Preprocessed": {
-        "title": "Experiment_Data_Preprocessed",
-        "required": [
-          "output",
-          "success"
-        ],
-        "type": "object",
-        "properties": {
-          "output": {
-            "title": "Output",
-            "type": "array",
-            "items": {}
-          },
-          "success": {
-            "title": "Success",
-            "type": "boolean"
           }
         }
       },
