@@ -47,5 +47,6 @@ run:
 compile:
 	$(MAKE) -C backend compile
 
+# backup-dump -> save the database and the files in DEST_FOLDER
 backup-dump:
-	docker compose exec database sh -c 'PGPASSWORD="${POSTGRES_PASSWORD}" pg_dumpall -U ${POSTGRES_USER}' > ${DEST_FOLDER}/all-databases.sql
+	bash deploy/backup/backup.sh "${DEST_FOLDER}"

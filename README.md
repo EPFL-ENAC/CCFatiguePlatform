@@ -35,6 +35,9 @@ EOF
 The website sends its emails with the `mail_` settings: to the admins when a dataset is
 submitted, and to the uploader when it is rejected. `website_url` is used for the links.
 
+One address can start 20 uploads and submit 5 datasets in an hour. To change it, add
+`max_drafts_per_hour` and `max_submissions_per_hour`. The admins have no limit.
+
 `first_admin_email` is the first person who can log in on the page `/admin`. It is only used
 when the list of admins is empty.
 
@@ -88,6 +91,29 @@ make api
 
 ```bash
 make run
+```
+
+The uploaded files are in the Docker volume `storage`, and the database in `database`.
+
+## Backups
+
+Save the database and the files together, in a folder of **another machine** (for example a
+network drive). The backups older than 30 days are deleted.
+
+```bash
+make backup-dump DEST_FOLDER=/folder/of/the/backups
+```
+
+To do it every night at 3:00, add this line with `crontab -e`:
+
+```
+0 3 * * * cd /path/of/the/project && make backup-dump DEST_FOLDER=/folder/of/the/backups
+```
+
+To put a backup back, which replaces the current data:
+
+```bash
+bash deploy/backup/restore.sh /folder/of/the/backups/ccfatigue_2026-12-31_03-00-00
 ```
 
 # App architecture

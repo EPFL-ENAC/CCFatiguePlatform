@@ -1,6 +1,6 @@
 services:
   reverse-proxy:
-    image: traefik:v2.10
+    image: traefik:v2.11
     command:
       - "--providers.docker"
       - "--providers.file.directory=/configuration/"
@@ -41,18 +41,24 @@ services:
       POSTGRES_HOST: database
       ROOT_PATH: /api
       DATA_PATH: /Data
+      STORAGE_PATH: /storage
     labels:
       - "traefik.http.routers.backend.tls=true"
       - "traefik.http.routers.backend.rule=PathPrefix(`/api`)"
-      - "traefik.http.routers.backend.middlewares=secureHeaders@docker,backend-stripprefix"
+      - "traefik.http.routers.backend.middlewares=secureHeaders@docker,backend-size,backend-stripprefix"
+      # A file has 50 MB at most: refuse larger requests before the backend reads them.
+      - "traefik.http.middlewares.backend-size.buffering.maxRequestBodyBytes=60000000"
       - "traefik.http.middlewares.backend-stripprefix.stripprefix.prefixes=/api"
     restart: unless-stopped
     volumes:
       - ./Data:/Data:ro
+      # The uploaded files and the curves. Kept when the container is replaced.
+      - storage:/storage
   database:
     image: postgres:14-alpine
     ports:
-      - "5432:5432"
+      # Only from this computer, for the development.
+      - "127.0.0.1:5432:5432"
     env_file:
       - ./secrets/.env
     restart: unless-stopped
@@ -60,3 +66,4 @@ services:
       - database:/var/lib/postgresql/data
 volumes:
   database: {}
+  storage: {}

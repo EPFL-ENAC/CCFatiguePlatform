@@ -10,6 +10,7 @@ from fastapi import FastAPI
 
 from ccfatigue.intake.drafts import draft_service
 from ccfatigue.routers import intake
+from ccfatigue.services import limits
 from ccfatigue.services.database import get_sync_session
 from conftest import send_request
 
@@ -21,6 +22,8 @@ def call(storage):
     """Give a function that sends a request, and returns its status and content."""
     app = FastAPI()
     app.include_router(intake.router)
+    # The submissions have their own tests, with a database.
+    app.dependency_overrides[get_sync_session] = lambda: None
     app.add_exception_handler(draft_service.DraftError, intake.answer_draft_error)
 
     def call(method, path, body=None, query=""):
@@ -120,11 +123,18 @@ def test_checks(call, draft, specimen):
     status, report = call("GET", f"{draft}/check")
     assert status == 200
     assert report["can_submit"] is False
-    # The submissions have their own tests, with a database.
-    call.app.dependency_overrides[get_sync_session] = lambda: None
     status, answer = call("POST", f"{draft}/submit")
     assert status == 409
     assert "still has errors" in answer["detail"]
+
+
+def test_too_many_uploads(call, monkeypatch):
+    monkeypatch.setattr(limits, "settings", {"max_drafts_per_hour": 1})
+    monkeypatch.setattr(limits.DRAFTS, "times", {})
+    assert call("POST", "/drafts")[0] == 200
+    status, answer = call("POST", "/drafts")
+    assert status == 429
+    assert "too many uploads" in answer["detail"]
 
 
 def test_errors(call, draft, specimen, monkeypatch):

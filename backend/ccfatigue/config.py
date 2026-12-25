@@ -18,6 +18,10 @@ settings = Dynaconf(
         # Folder of the uploaded files and of the stored curves
         Validator("storage_path", default="../storage"),
 
+        # Limits of the upload for one address. The admins have no limit.
+        Validator("max_drafts_per_hour", default=20),
+        Validator("max_submissions_per_hour", default=5),
+
         # Admins. The first one is added at the start, if there is no admin yet.
         Validator("first_admin_email", default=""),
         # Only on your computer: log in with this email, without any password.

@@ -24,6 +24,7 @@ from ccfatigue.intake.reading.table_reader import SUPPORTED_EXTENSIONS
 from ccfatigue.intake.vocabulary import build_vocabulary_payload
 from ccfatigue.services.database import get_sync_session
 from ccfatigue.services.emails import announce_submission
+from ccfatigue.services.limits import DRAFTS, SUBMISSIONS, get_limited_address
 
 router = APIRouter(
     prefix="/intake",
@@ -53,11 +54,12 @@ def get_vocabulary() -> dict:
 
 
 @router.post("/drafts", response_model=Draft)
-def create_draft():
+def create_draft(address: str | None = Depends(get_limited_address)):
     """
     Start a new upload
     """
-    return draft_service.create_draft()
+    with DRAFTS.count(address):
+        return draft_service.create_draft()
 
 
 @router.get(DRAFT, response_model=Draft)
@@ -80,12 +82,14 @@ def check_draft(draft_id: str):
 def submit_draft(
     draft_id: str,
     background_tasks: BackgroundTasks,
+    address: str | None = Depends(get_limited_address),
     session: Session = Depends(get_sync_session),
 ):
     """
     Submit an upload. It stays hidden until an admin approves it
     """
-    receipt = draft_service.submit_draft(session, draft_id)
+    with SUBMISSIONS.count(address):
+        receipt = draft_service.submit_draft(session, draft_id)
     # After the answer: the uploader does not wait for the email.
     background_tasks.add_task(
         announce_submission, get_admin_emails(session), receipt.submission_id

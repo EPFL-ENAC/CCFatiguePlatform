@@ -73,18 +73,26 @@ def require_admin(
     origin = request.headers.get("sec-fetch-site", "same-origin")
     if request.method != "GET" and origin != "same-origin":
         raise HTTPException(403, "This action must come from the CCFatigue website.")
-    admin = (
+    admin = find_admin(request, session)
+    if admin is None:
+        raise HTTPException(401, "You are not logged in.")
+    return admin
+
+
+def find_admin(request: Request, session: Session) -> UserAccount | None:
+    """Return the admin who sends the request, or None for a visitor."""
+    token = request.cookies.get(COOKIE)
+    if not token:
+        return None
+    return (
         session.query(UserAccount)
         .join(AdminSession, AdminSession.user_id == UserAccount.id)
         .filter(
-            AdminSession.token_hash == _hash(request.cookies.get(COOKIE, "")),
+            AdminSession.token_hash == _hash(token),
             AdminSession.expires_at > datetime.now(timezone.utc),
         )
         .one_or_none()
     )
-    if admin is None:
-        raise HTTPException(401, "You are not logged in.")
-    return admin
 
 
 def _hash(token: str) -> str:
