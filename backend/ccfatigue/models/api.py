@@ -66,14 +66,6 @@ class ExperimentModel(OrmModel):
     fatigue_frequency: Optional[float]
 
 
-class TestMeasuringPointModel(OrmModel):
-    id: int
-    test_id: int
-    measuring_point_id: int
-    x_coordinate: float
-    y_coordinate: float
-
-
 class TestModel(OrmModel):
     @validator(
         "maximum_load",

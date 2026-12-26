@@ -8,7 +8,6 @@ from ccfatigue import __name__, __version__
 from ccfatigue.auth.admin_list import add_first_admin
 from ccfatigue.auth.admin_session import LoginRefusedError
 from ccfatigue.config import settings
-from ccfatigue.intake.drafts.draft_service import DraftError
 from ccfatigue.routers import (
     admin_experiments,
     admin_submissions,
@@ -16,11 +15,12 @@ from ccfatigue.routers import (
     analysis,
     auth,
     experiments,
-    intake,
     root,
     tests,
+    upload,
 )
 from ccfatigue.services.database import sync_engine
+from ccfatigue.upload.drafts.draft_service import DraftError
 from ccfatigue.utils.fastapi import (
     answer_unexpected_error,
     use_route_names_as_operation_ids,
@@ -47,12 +47,12 @@ app.include_router(root.router)
 app.include_router(experiments.router)
 app.include_router(tests.router)
 app.include_router(analysis.router)
-app.include_router(intake.router)
+app.include_router(upload.router)
 app.include_router(auth.router)
 app.include_router(admin_submissions.router)
 app.include_router(admin_experiments.router)
 app.include_router(admin_users.router)
-app.add_exception_handler(DraftError, intake.answer_draft_error)
+app.add_exception_handler(DraftError, upload.answer_draft_error)
 app.add_exception_handler(LoginRefusedError, auth.answer_login_refused)
 app.add_exception_handler(Exception, answer_unexpected_error)
 add_pagination(app)

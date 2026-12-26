@@ -6,6 +6,7 @@ only show the first one.
 
 """
 import asyncio
+from urllib.parse import quote
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -41,6 +42,20 @@ def add_experiment(engine, material, status):
         ids = experiment.id, experiment.tests[0].id
         session.commit()
     return ids
+
+
+def test_the_search_accepts_every_character(engine, get):
+    """The words of a visitor are not read as a filter, even with ":" or ";"."""
+    shown, _ = add_experiment(engine, "Glass: a;b", "approved")
+    for text, expected in [
+        ("glass", [shown]),
+        ("glass:", [shown]),
+        ("a;b", [shown]),
+        ("fracture:maybe", []),
+        ("nothing;b", []),
+    ]:
+        status, answer = get("/experiments", f"text_search={quote(text)}")
+        assert (status, [item["id"] for item in answer["items"]]) == (200, expected)
 
 
 @pytest.mark.parametrize("status", NOT_PUBLISHED)

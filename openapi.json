@@ -1405,10 +1405,10 @@
         }
       }
     },
-    "/intake/vocabulary": {
+    "/upload/vocabulary": {
       "get": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Get Vocabulary",
         "description": "Get the fields, the columns, the units and the types of files",
@@ -1425,10 +1425,10 @@
         }
       }
     },
-    "/intake/drafts": {
+    "/upload/drafts": {
       "post": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Create Draft",
         "description": "Start a new upload",
@@ -1447,10 +1447,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}": {
+    "/upload/drafts/{draft_id}": {
       "get": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Get Draft",
         "description": "Get an upload, to continue it later",
@@ -1490,10 +1490,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/check": {
+    "/upload/drafts/{draft_id}/check": {
       "get": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Check Draft",
         "description": "Run all the checks, and tell if the upload can be submitted",
@@ -1533,10 +1533,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/submit": {
+    "/upload/drafts/{draft_id}/submit": {
       "post": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Submit Draft",
         "description": "Submit an upload. It stays hidden until an admin approves it",
@@ -1576,10 +1576,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/experiment": {
+    "/upload/drafts/{draft_id}/experiment": {
       "put": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Save Experiment",
         "description": "Save the experiment form, and check it with all the specimens",
@@ -1633,10 +1633,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens": {
+    "/upload/drafts/{draft_id}/specimens": {
       "post": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Add Specimen",
         "description": "Add an empty specimen at the end",
@@ -1676,10 +1676,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/comparison": {
+    "/upload/drafts/{draft_id}/specimens/comparison": {
       "get": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Compare Specimens",
         "description": "Compare the specimens with each other",
@@ -1719,10 +1719,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/{specimen_id}": {
+    "/upload/drafts/{draft_id}/specimens/{specimen_id}": {
       "put": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Save Specimen",
         "description": "Save the form of one specimen, and check it",
@@ -1786,7 +1786,7 @@
       },
       "delete": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Remove Specimen",
         "description": "Remove a specimen and its file",
@@ -1835,10 +1835,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/{specimen_id}/check": {
+    "/upload/drafts/{draft_id}/specimens/{specimen_id}/check": {
       "get": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Check Specimen",
         "description": "Check one specimen",
@@ -1887,10 +1887,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/{specimen_id}/position": {
+    "/upload/drafts/{draft_id}/specimens/{specimen_id}/position": {
       "put": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Move Specimen",
         "description": "Move a specimen in the list. The first position is 0",
@@ -1948,10 +1948,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/{specimen_id}/file": {
+    "/upload/drafts/{draft_id}/specimens/{specimen_id}/file": {
       "put": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Save Data File",
         "description": "Send the data file of a specimen",
@@ -1980,7 +1980,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_save_data_file_intake_drafts__draft_id__specimens__specimen_id__file_put"
+                "$ref": "#/components/schemas/Body_save_data_file_upload_drafts__draft_id__specimens__specimen_id__file_put"
               }
             }
           },
@@ -2010,10 +2010,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/{specimen_id}/rows": {
+    "/upload/drafts/{draft_id}/specimens/{specimen_id}/rows": {
       "get": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Get Rows",
         "description": "Get some rows of a data file. The header is row 1",
@@ -2080,10 +2080,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/{specimen_id}/columns/{column_index}": {
+    "/upload/drafts/{draft_id}/specimens/{specimen_id}/columns/{column_index}": {
       "put": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Correct Column",
         "description": "Correct the meaning or the unit of a column",
@@ -2151,10 +2151,10 @@
         }
       }
     },
-    "/intake/drafts/{draft_id}/specimens/{specimen_id}/cells": {
+    "/upload/drafts/{draft_id}/specimens/{specimen_id}/cells": {
       "patch": {
         "tags": [
-          "intake"
+          "upload"
         ],
         "summary": "Correct Cells",
         "description": "Correct some cells of a data file",
@@ -3055,8 +3055,8 @@
           }
         }
       },
-      "Body_save_data_file_intake_drafts__draft_id__specimens__specimen_id__file_put": {
-        "title": "Body_save_data_file_intake_drafts__draft_id__specimens__specimen_id__file_put",
+      "Body_save_data_file_upload_drafts__draft_id__specimens__specimen_id__file_put": {
+        "title": "Body_save_data_file_upload_drafts__draft_id__specimens__specimen_id__file_put",
         "required": [
           "file"
         ],

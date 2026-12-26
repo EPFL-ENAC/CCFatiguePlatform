@@ -20,7 +20,7 @@ from ccfatigue.services.published import (
     PUBLISHED_EXPERIMENT_IDS,
     require_published_test,
 )
-from ccfatigue.utils.routers import get_where_clauses
+from ccfatigue.utils.search_filters import get_text_clause, get_where_clauses
 
 router = APIRouter(
     prefix="/experiments",
@@ -39,7 +39,7 @@ async def get_experiments(
     """
     query_where_clauses: List[Any] = get_where_clauses(query, Experiment)
     text_search_where_clauses: List[Any] = (
-        get_where_clauses(f"%{text_search}%", Experiment) if text_search else []
+        [get_text_clause(f"%{text_search}%", Experiment)] if text_search else []
     )
     return await paginate(
         session,

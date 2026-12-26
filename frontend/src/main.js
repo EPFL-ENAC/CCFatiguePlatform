@@ -1,6 +1,6 @@
 import AdminApi from "@/api-client/api/AdminApi";
 import AuthApi from "@/api-client/api/AuthApi";
-import IntakeApi from "@/api-client/api/IntakeApi";
+import UploadApi from "@/api-client/api/UploadApi";
 import {
   AnalysisApi,
   ApiClient,
@@ -50,7 +50,7 @@ Vue.prototype.$defaultApi = new DefaultApi(apiClient);
 Vue.prototype.$analysisApi = new AnalysisApi(apiClient);
 Vue.prototype.$adminApi = new AdminApi(apiClient);
 Vue.prototype.$authApi = new AuthApi(apiClient);
-Vue.prototype.$intakeApi = new IntakeApi(apiClient);
+Vue.prototype.$uploadApi = new UploadApi(apiClient);
 
 new Vue({
   router,

@@ -78,7 +78,7 @@
             <p class="text-body-2">
               Tell us about the experiment. The fields marked * are required.
             </p>
-            <intake-form
+            <upload-form
               ref="experimentForm"
               form-ref="experiment"
               :fields="vocabulary.experiment_fields"
@@ -114,7 +114,7 @@
                 <!-- The key gives a new form to each specimen, with its sections open. -->
                 <div v-else :key="selected.id">
                   <specimen-file ref="specimenFile" :specimen="selected" />
-                  <intake-form
+                  <upload-form
                     ref="specimenForm"
                     :form-ref="selected.id"
                     :fields="vocabulary.specimen_fields"
@@ -153,18 +153,18 @@
 </template>
 
 <script>
-import ClearFormButton from "@/components/intake/ClearFormButton.vue";
-import IntakeForm from "@/components/intake/IntakeForm.vue";
-import ReviewStep from "@/components/intake/ReviewStep.vue";
-import SpecimenFile from "@/components/intake/SpecimenFile.vue";
-import SpecimenList from "@/components/intake/SpecimenList.vue";
+import ClearFormButton from "@/components/upload/ClearFormButton.vue";
+import ReviewStep from "@/components/upload/ReviewStep.vue";
+import SpecimenFile from "@/components/upload/SpecimenFile.vue";
+import SpecimenList from "@/components/upload/SpecimenList.vue";
+import UploadForm from "@/components/upload/UploadForm.vue";
 import { mapActions, mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
   name: "DataUpload",
   components: {
     ClearFormButton,
-    IntakeForm,
+    UploadForm,
     ReviewStep,
     SpecimenFile,
     SpecimenList,
@@ -173,7 +173,7 @@ export default {
     return { step: 1 };
   },
   computed: {
-    ...mapState("intake", [
+    ...mapState("upload", [
       "actionError",
       "formState",
       "isChanging",
@@ -185,7 +185,7 @@ export default {
       "startError",
       "vocabulary",
     ]),
-    ...mapGetters("intake", ["countFindings", "isReady", "saveError"]),
+    ...mapGetters("upload", ["countFindings", "isReady", "saveError"]),
     selected() {
       return this.specimens.find(({ id }) => id === this.selectedId);
     },
@@ -212,8 +212,8 @@ export default {
     this.start();
   },
   methods: {
-    ...mapActions("intake", ["saveAllForms", "start"]),
-    ...mapMutations("intake", ["selectSpecimen", "showAllMessages"]),
+    ...mapActions("upload", ["saveAllForms", "start"]),
+    ...mapMutations("upload", ["selectSpecimen", "showAllMessages"]),
     // Reads the latest answers again, and stops the other tab. After a submission, there
     // is no draft any more: this starts a new one.
     reload() {

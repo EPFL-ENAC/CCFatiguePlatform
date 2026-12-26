@@ -32,8 +32,8 @@ class SubmissionDetail(SubmissionSummary):
     reviewed_at: datetime | None
     reviewed_by: str | None  # email of the admin
     rejection_reason: str | None
-    check_report: dict | None  # see CheckReport in intake/findings.py
-    corrections: list[dict]  # see _list_corrections in intake/submission.py
+    check_report: dict | None  # see CheckReport in upload/findings.py
+    corrections: list[dict]  # see _list_corrections in upload/submission.py
     files: list[OriginalFile]
     experiment: ExperimentModel
     tests: list[TestModel]

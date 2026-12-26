@@ -174,12 +174,12 @@ def app(session, async_engine):
         admin_experiments,
         admin_submissions,
         admin_users,
-        intake,
+        upload,
     )
     from ccfatigue.services.database import get_session, get_sync_session
 
     app = FastAPI()
-    for module in (admin_submissions, admin_experiments, admin_users, intake):
+    for module in (admin_submissions, admin_experiments, admin_users, upload):
         app.include_router(module.router)
 
     async def open_async_session():

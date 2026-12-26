@@ -11,7 +11,7 @@ import-datasets:
 	DOTENV_PATH_FOR_DYNACONF="../secrets/.env" poetry run python -m ccfatigue.import_datasets
 
 api:
-	DOTENV_PATH_FOR_DYNACONF="../secrets/.env" poetry run python api.py ../openapi.json
+	DOTENV_PATH_FOR_DYNACONF="../secrets/.env" poetry run python export_openapi.py ../openapi.json
 
 test:
 	poetry run pytest

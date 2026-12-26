@@ -5,8 +5,8 @@ from fastapi import HTTPException
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from ccfatigue.intake.checks.experiment_checks import EMAIL_PATTERN
 from ccfatigue.models.database import Submission, UserAccount
+from ccfatigue.upload.checks.experiment_checks import EMAIL_PATTERN
 
 logger = logging.getLogger(__name__)
 

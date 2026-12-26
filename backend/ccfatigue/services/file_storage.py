@@ -6,7 +6,7 @@ File storage: save, read and delete the files of the datasets.
     tests/<test_id>/curves.json                    points drawn by the test page
     drafts/<draft_id>/...                          uploads that are not submitted yet
 
-The drafts are managed by intake/drafts/draft_storage.py.
+The drafts are managed by upload/drafts/draft_storage.py.
 
 The save functions return the path to write in the table data_file. It starts
 from the storage folder, so this folder can be moved without changing the database.
