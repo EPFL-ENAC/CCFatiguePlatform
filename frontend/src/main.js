@@ -1,13 +1,13 @@
-import AdminApi from "@/backend/api/AdminApi";
-import AuthApi from "@/backend/api/AuthApi";
-import IntakeApi from "@/backend/api/IntakeApi";
+import AdminApi from "@/api-client/api/AdminApi";
+import AuthApi from "@/api-client/api/AuthApi";
+import IntakeApi from "@/api-client/api/IntakeApi";
 import {
   AnalysisApi,
   ApiClient,
   DefaultApi,
   ExperimentsApi,
   TestsApi,
-} from "@/backend/index";
+} from "@/api-client/index";
 import numeral from "numeral";
 import Vue from "vue";
 import numFormat from "vue-filter-number-format";

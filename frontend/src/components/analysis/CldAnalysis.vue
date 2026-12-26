@@ -348,7 +348,7 @@
 </template>
 
 <script>
-import CldMethod from "@/backend/model/CldMethod";
+import CldMethod from "@/api-client/model/CldMethod";
 import SimpleChart from "@/components/charts/SimpleChart";
 import InfoTooltip from "@/components/InfoTooltip";
 import { getOutputFileName } from "@/utils/analysis";

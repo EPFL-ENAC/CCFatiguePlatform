@@ -382,7 +382,7 @@
 </template>
 
 <script>
-import SnCurveMethod from "@/backend/model/SnCurveMethod";
+import SnCurveMethod from "@/api-client/model/SnCurveMethod";
 import SimpleChart from "@/components/charts/SimpleChart";
 import InfoTooltip from "@/components/InfoTooltip";
 import { getOutputFileName } from "@/utils/analysis";

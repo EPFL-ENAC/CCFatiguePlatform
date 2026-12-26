@@ -7,7 +7,7 @@
       "javascript": {
         "generatorName": "javascript",
         "inputSpec": "../openapi.json",
-        "output": "src/backend",
+        "output": "src/api-client",
         "additionalProperties": {
           "sourceFolder": "",
           "usePromises": true

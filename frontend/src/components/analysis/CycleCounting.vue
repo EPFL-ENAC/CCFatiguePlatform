@@ -245,7 +245,7 @@
 </template>
 
 <script>
-import CycleCountingMethod from "@/backend/model/CycleCountingMethod";
+import CycleCountingMethod from "@/api-client/model/CycleCountingMethod";
 import Markov3D from "@/components/charts/Markov3D";
 import SimpleChart from "@/components/charts/SimpleChart";
 import InfoTooltip from "@/components/InfoTooltip";

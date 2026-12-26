@@ -397,9 +397,9 @@
 </template>
 
 <script>
-import CldMethod from "@/backend/model/CldMethod";
-import CycleCountingMethod from "@/backend/model/CycleCountingMethod";
-import SnCurveMethod from "@/backend/model/SnCurveMethod";
+import CldMethod from "@/api-client/model/CldMethod";
+import CycleCountingMethod from "@/api-client/model/CycleCountingMethod";
+import SnCurveMethod from "@/api-client/model/SnCurveMethod";
 import SimpleChart from "@/components/charts/SimpleChart";
 import InfoTooltip from "@/components/InfoTooltip";
 import { parserConfig } from "@/utils/papaparse";

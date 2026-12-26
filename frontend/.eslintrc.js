@@ -3,7 +3,7 @@ module.exports = {
   env: {
     node: true,
   },
-  ignorePatterns: ["backend"],
+  ignorePatterns: ["api-client"],
   extends: [
     "plugin:vue/recommended",
     "eslint:recommended",

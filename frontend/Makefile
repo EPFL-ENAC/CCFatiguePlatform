@@ -8,4 +8,4 @@ build:
 	npm run build
 
 api:
-	npm run generate:backend
+	npm run generate:api-client

@@ -6,7 +6,7 @@
     "serve": "vue-cli-service serve",
     "build": "vue-cli-service build",
     "lint": "vue-cli-service lint",
-    "generate:backend": "rm -rf src/backend && openapi-generator-cli generate && rm -rf src/backend/docs src/backend/test && prettier --write src/backend",
+    "generate:api-client": "rm -rf src/api-client && openapi-generator-cli generate && rm -rf src/api-client/docs src/api-client/test && prettier --write src/api-client",
     "prettier": "prettier --write src"
   },
   "dependencies": {
