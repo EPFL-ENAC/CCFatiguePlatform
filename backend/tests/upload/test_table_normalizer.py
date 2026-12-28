@@ -7,12 +7,13 @@ from table_helpers import build_table
 from ccfatigue.upload.normalizing.column_mapping import resolve_column_mappings
 from ccfatigue.upload.normalizing.table_normalizer import normalize_table
 from ccfatigue.upload.reading.table_reader import RawTable
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 
 def convert_cell(text, decimal_mark="."):
     """Convert one cell of a column in N. Return the number and its problem."""
     raw_table = RawTable(["Load [N]"], pd.DataFrame({0: ["1", text]}), decimal_mark)
-    columns = resolve_column_mappings(raw_table.headers, {})
+    columns = resolve_column_mappings(raw_table.headers, {}, MEASUREMENT_COLUMNS)
     table = normalize_table(raw_table, columns)
     column = table.columns["Load"]
     names = ["is_empty", "is_not_numeric", "is_not_finite"]

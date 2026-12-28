@@ -28,6 +28,7 @@ from ccfatigue.upload.normalizing.form_values import (
     get_specimen_values,
 )
 from ccfatigue.upload.normalizing.prepared_table import TABLE_CACHE, LoadedFile
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 
 def _check_file(
@@ -39,14 +40,14 @@ def _check_file(
     findings = check_file_attached(specimen_id, file is not None)
     if file is None:
         return findings, summary
-    prepared = TABLE_CACHE.get(file, specimen)
+    prepared = TABLE_CACHE.get(file, specimen, MEASUREMENT_COLUMNS)
     findings += prepared.read_findings
     if prepared.table is None:
         return findings, summary
 
     table, columns = prepared.table, prepared.resolved_columns
     findings += run_column_checks(
-        columns, table.raw_table, experiment_answers, specimen_id
+        columns, table.raw_table, experiment_answers, specimen_id, MEASUREMENT_COLUMNS
     )
     findings += run_measurement_checks(table, experiment_answers, specimen_id)
     findings += run_coherence_checks(

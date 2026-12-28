@@ -9,7 +9,7 @@ import pandas as pd
 
 from ccfatigue.upload.normalizing.column_mapping import ResolvedColumn
 from ccfatigue.upload.reading.table_reader import RawTable
-from ccfatigue.upload.vocabulary.measurement_columns import MeasurementColumn
+from ccfatigue.upload.vocabulary.column_list import ColumnDefinition
 from ccfatigue.upload.vocabulary.unit_catalog import (
     UnitDefinition,
     convert_to_canonical,
@@ -30,7 +30,7 @@ class NormalizedColumn:
     that have this problem.
     """
 
-    concept: MeasurementColumn
+    concept: ColumnDefinition
     unit: UnitDefinition  # in the file
     column_index: int
     raw_cells: pd.Series  # as written by the user

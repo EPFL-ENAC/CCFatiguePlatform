@@ -45,7 +45,7 @@ from ccfatigue.upload.vocabulary.experiment_fields import (
     get_required_experiment_field_keys,
     get_visible_experiment_field_keys,
 )
-from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS_BY_KEY
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 from ccfatigue.upload.vocabulary.specimen_fields import (
     SPECIMEN_FIELDS_BY_KEY,
     get_required_specimen_field_keys,
@@ -148,7 +148,7 @@ def _get_table(draft: Draft, specimen: SpecimenDraft) -> RawTable:
     file = _get_file(draft, specimen)
     if file is None:
         raise DraftError("This specimen has no data file.")
-    table = TABLE_CACHE.get(file, specimen).table
+    table = TABLE_CACHE.get(file, specimen, MEASUREMENT_COLUMNS).table
     if table is None:
         raise DraftError("The data file of this specimen cannot be read.")
     return table.raw_table
@@ -261,7 +261,7 @@ def correct_column(
 ) -> Draft:
     """Save what the user says about a column. An empty correction removes it."""
     key = override.concept_key
-    if key is not None and key not in MEASUREMENT_COLUMNS_BY_KEY:
+    if key is not None and key not in MEASUREMENT_COLUMNS.by_key:
         raise DraftError(f"Unknown column '{key}'.")
     with _edit_draft(draft_id) as draft:
         specimen = _find_specimen(draft, specimen_id)

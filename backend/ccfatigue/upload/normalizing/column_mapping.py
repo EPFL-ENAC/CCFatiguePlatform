@@ -13,10 +13,7 @@ from ccfatigue.upload.reading.headers import (
     match_column_name,
     parse_header,
 )
-from ccfatigue.upload.vocabulary.measurement_columns import (
-    MEASUREMENT_COLUMNS_BY_KEY,
-    MeasurementColumn,
-)
+from ccfatigue.upload.vocabulary.column_list import ColumnDefinition, ColumnList
 from ccfatigue.upload.vocabulary.unit_catalog import (
     UNITS_BY_DIMENSION,
     UnitDefinition,
@@ -42,7 +39,7 @@ class ResolvedColumn:
 
     column_index: int
     parsed_header: ParsedHeader
-    concept: MeasurementColumn | None = None
+    concept: ColumnDefinition | None = None
     unit_text: str | None = None  # as written by the user
     unit: UnitDefinition | None = None
     status: str = STATUS_UNKNOWN_NAME
@@ -72,7 +69,10 @@ def _get_unit_status(column: ResolvedColumn) -> str:
 
 
 def _resolve_column(
-    column_index: int, raw_header: str, override: ColumnOverride
+    column_index: int,
+    raw_header: str,
+    override: ColumnOverride,
+    column_list: ColumnList,
 ) -> ResolvedColumn:
     """Find the name and the unit of one column."""
     header = parse_header(raw_header)
@@ -85,9 +85,9 @@ def _resolve_column(
         return column
 
     if override.concept_key:
-        column.concept = MEASUREMENT_COLUMNS_BY_KEY.get(override.concept_key)
+        column.concept = column_list.by_key.get(override.concept_key)
     else:
-        match = match_column_name(header.name)
+        match = match_column_name(header.name, column_list)
         if match.is_known_ignored:
             column.status = STATUS_IGNORED
             column.is_known_ignored = True
@@ -108,7 +108,9 @@ def _resolve_column(
 
 
 def resolve_column_mappings(
-    headers: list[str], overrides: dict[int, ColumnOverride]
+    headers: list[str],
+    overrides: dict[int, ColumnOverride],
+    column_list: ColumnList,
 ) -> list[ResolvedColumn]:
     """
     Find the name and the unit of each column.
@@ -116,7 +118,9 @@ def resolve_column_mappings(
     If two columns mean the same thing, we use none of them: the user must choose.
     """
     columns = [
-        _resolve_column(index, header, overrides.get(index, ColumnOverride()))
+        _resolve_column(
+            index, header, overrides.get(index, ColumnOverride()), column_list
+        )
         for index, header in enumerate(headers)
     ]
     counts = Counter(column.concept.key for column in columns if column.is_recognized)

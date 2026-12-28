@@ -25,6 +25,7 @@ from ccfatigue.upload.reading.table_reader import (
     RawTable,
     read_table,
 )
+from ccfatigue.upload.vocabulary.column_list import ColumnList
 
 # Number of cells kept in memory: about 1 GB.
 MAX_CACHED_CELLS = 12_000_000
@@ -62,7 +63,9 @@ def apply_cell_edits(table: RawTable, edits: list[CellEdit]) -> RawTable:
     return replace(table, cells=cells)
 
 
-def prepare_table(loaded_file: LoadedFile, specimen: SpecimenDraft) -> PreparedTable:
+def prepare_table(
+    loaded_file: LoadedFile, specimen: SpecimenDraft, column_list: ColumnList
+) -> PreparedTable:
     """Read the file, apply the corrections, and convert the columns."""
     result = read_table(
         loaded_file.read_content(), loaded_file.original_filename, specimen.specimen_id
@@ -70,7 +73,9 @@ def prepare_table(loaded_file: LoadedFile, specimen: SpecimenDraft) -> PreparedT
     if result.table is None:
         return PreparedTable(result.findings)
     raw_table = apply_cell_edits(result.table, specimen.cell_edits)
-    columns = resolve_column_mappings(raw_table.headers, specimen.column_overrides)
+    columns = resolve_column_mappings(
+        raw_table.headers, specimen.column_overrides, column_list
+    )
     table = normalize_table(raw_table, columns)
     return PreparedTable(result.findings, columns, table)
 
@@ -89,8 +94,14 @@ class PreparedTableCache:
         self._tables: OrderedDict[str, tuple[tuple, PreparedTable]] = OrderedDict()
         self._lock = threading.Lock()
 
-    def get(self, loaded_file: LoadedFile, specimen: SpecimenDraft) -> PreparedTable:
-        """Return the table of a specimen. We prepare it only if it changed."""
+    def get(
+        self, loaded_file: LoadedFile, specimen: SpecimenDraft, column_list: ColumnList
+    ) -> PreparedTable:
+        """
+        Return the table of a specimen. We prepare it only if it changed.
+
+        A specimen must always come with the same list of columns.
+        """
         specimen_id = specimen.specimen_id
         key = (
             loaded_file.file_id,
@@ -103,7 +114,7 @@ class PreparedTableCache:
                 self._tables.move_to_end(specimen_id)
                 return prepared
         # Without the lock, because the other requests must not wait.
-        prepared = prepare_table(loaded_file, specimen)
+        prepared = prepare_table(loaded_file, specimen, column_list)
         with self._lock:
             self._tables[specimen_id] = (key, prepared)
             self._tables.move_to_end(specimen_id)

@@ -1,126 +1,109 @@
 """
-Columns that a data file can contain, and those that each kind of test needs.
+Columns that a file of measurements can contain, and those that each kind of test needs.
 """
-import unicodedata
-from dataclasses import dataclass
-
+from ccfatigue.upload.vocabulary.column_list import ColumnDefinition, ColumnList
 from ccfatigue.upload.vocabulary.experiment_fields import (
     get_raw_value,
     is_fracture_test,
 )
 
 
-@dataclass(frozen=True)
-class MeasurementColumn:
-    """One kind of column."""
-
-    key: str  # name used by the calculations
-    label: str  # name shown to the user
-    description: str
-    dimension: str  # kind of unit, see unit_catalog.py
-    synonyms: tuple[str, ...]  # names accepted in a file
-    is_integer: bool = False
-    must_never_decrease: bool = False
-    minimum_value: float | None = None  # in the unit that we store
-
-
-MEASUREMENT_COLUMNS: tuple[MeasurementColumn, ...] = (
-    MeasurementColumn(
-        "Load",
-        "Load",
-        "Force measured by the load cell.",
-        "force",
-        ("load", "force", "f", "axial force", "axial load"),
-    ),
-    MeasurementColumn(
-        "u",
-        "Displacement",
-        "Axial displacement (crosshead or extensometer).",
-        "length",
-        (
+MEASUREMENT_COLUMNS = ColumnList(
+    columns=(
+        ColumnDefinition(
+            "Load",
+            "Load",
+            "Force measured by the load cell.",
+            "force",
+            ("load", "force", "f", "axial force", "axial load"),
+        ),
+        ColumnDefinition(
             "u",
-            "displacement",
-            "disp",
-            "extension",
-            "stroke",
-            "crosshead",
-            "crosshead displacement",
-            "axial displacement",
+            "Displacement",
+            "Axial displacement (crosshead or extensometer).",
+            "length",
+            (
+                "u",
+                "displacement",
+                "disp",
+                "extension",
+                "stroke",
+                "crosshead",
+                "crosshead displacement",
+                "axial displacement",
+            ),
         ),
-    ),
-    MeasurementColumn(
-        "v",
-        "Transverse displacement",
-        "Displacement perpendicular to the load.",
-        "length",
-        ("v", "transverse displacement", "lateral displacement"),
-    ),
-    MeasurementColumn(
-        "exx",
-        "Axial strain",
-        "Strain along the loading direction.",
-        "strain",
-        (
+        ColumnDefinition(
+            "v",
+            "Transverse displacement",
+            "Displacement perpendicular to the load.",
+            "length",
+            ("v", "transverse displacement", "lateral displacement"),
+        ),
+        ColumnDefinition(
             "exx",
+            "Axial strain",
+            "Strain along the loading direction.",
             "strain",
-            "axial strain",
-            "longitudinal strain",
-            "eps_xx",
-            "epsilon_xx",
+            (
+                "exx",
+                "strain",
+                "axial strain",
+                "longitudinal strain",
+                "eps_xx",
+                "epsilon_xx",
+            ),
+        ),
+        ColumnDefinition(
+            "eyy",
+            "Transverse strain",
+            "Strain perpendicular to the load.",
+            "strain",
+            ("eyy", "transverse strain", "lateral strain", "eps_yy", "epsilon_yy"),
+        ),
+        ColumnDefinition(
+            "exy",
+            "Shear strain",
+            "In-plane shear strain.",
+            "strain",
+            ("exy", "shear strain", "gamma_xy", "eps_xy", "epsilon_xy"),
+        ),
+        ColumnDefinition(
+            "Crack_length",
+            "Crack length",
+            "Length of the crack (fracture tests).",
+            "length",
+            ("crack_length", "crack length", "crack", "a"),
+            must_never_decrease=True,
+            minimum_value=0.0,
+        ),
+        ColumnDefinition(
+            "N_cycles",
+            "Number of cycles",
+            "Cycle counter of the fatigue test.",
+            "count",
+            ("n_cycles", "cycles", "cycle", "cycle count", "number of cycles", "n"),
+            is_integer=True,
+            must_never_decrease=True,
+            minimum_value=0.0,
+        ),
+        ColumnDefinition(
+            "Time",
+            "Time",
+            "Time since the start of the test.",
+            "time",
+            ("time", "t", "elapsed time"),
+            must_never_decrease=True,
+            minimum_value=0.0,
         ),
     ),
-    MeasurementColumn(
-        "eyy",
-        "Transverse strain",
-        "Strain perpendicular to the load.",
-        "strain",
-        ("eyy", "transverse strain", "lateral strain", "eps_yy", "epsilon_yy"),
+    # Columns of the old files that are now fields of the form.
+    ignored_names=(
+        "Specimen_name",
+        "Specimen name",
+        "Test_Date",
+        "Test date",
     ),
-    MeasurementColumn(
-        "exy",
-        "Shear strain",
-        "In-plane shear strain.",
-        "strain",
-        ("exy", "shear strain", "gamma_xy", "eps_xy", "epsilon_xy"),
-    ),
-    MeasurementColumn(
-        "Crack_length",
-        "Crack length",
-        "Length of the crack (fracture tests).",
-        "length",
-        ("crack_length", "crack length", "crack", "a"),
-        must_never_decrease=True,
-        minimum_value=0.0,
-    ),
-    MeasurementColumn(
-        "N_cycles",
-        "Number of cycles",
-        "Cycle counter of the fatigue test.",
-        "count",
-        ("n_cycles", "cycles", "cycle", "cycle count", "number of cycles", "n"),
-        is_integer=True,
-        must_never_decrease=True,
-        minimum_value=0.0,
-    ),
-    MeasurementColumn(
-        "Time",
-        "Time",
-        "Time since the start of the test.",
-        "time",
-        ("time", "t", "elapsed time"),
-        must_never_decrease=True,
-        minimum_value=0.0,
-    ),
-)
-
-MEASUREMENT_COLUMNS_BY_KEY = {column.key: column for column in MEASUREMENT_COLUMNS}
-
-# Columns of the old files that are now fields of the form: they are ignored.
-KNOWN_IGNORED_COLUMN_NAMES = (
-    "Specimen_name",
-    "Specimen name",
-    "Test_Date",
-    "Test date",
 )
 
 # The column that the machine controls.
@@ -129,17 +112,6 @@ CONTROL_MODE_COLUMN = {
     "Displacement Controlled": "u",
     "Strain controlled": "exx",
 }
-
-
-def normalize_column_name(name: str) -> str:
-    """
-    Keep only the letters and digits, in lowercase and without accents.
-
-    "Crack_length", "crack length" and "CRACK-LENGTH" become "cracklength".
-    """
-    # NFKD separates an accent from its letter, so that isalnum() drops it.
-    decomposed = unicodedata.normalize("NFKD", name.lower())
-    return "".join(character for character in decomposed if character.isalnum())
 
 
 def get_required_column_groups(experiment_values: dict) -> list[set[str]]:

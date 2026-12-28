@@ -1,15 +1,13 @@
 """Tests of the columns of the data files."""
 import pytest
 
+from ccfatigue.upload.vocabulary.column_list import normalize_column_name
 from ccfatigue.upload.vocabulary.field_options import CONTROL_MODES
 from ccfatigue.upload.vocabulary.measurement_columns import (
     CONTROL_MODE_COLUMN,
-    KNOWN_IGNORED_COLUMN_NAMES,
     MEASUREMENT_COLUMNS,
-    MEASUREMENT_COLUMNS_BY_KEY,
     get_not_applicable_column_keys,
     get_required_column_groups,
-    normalize_column_name,
 )
 from ccfatigue.upload.vocabulary.unit_catalog import UNITS_BY_DIMENSION
 
@@ -28,7 +26,7 @@ def test_normalize_column_name(name, expected):
 
 def test_each_name_means_only_one_column():
     owners = {}
-    for column in MEASUREMENT_COLUMNS:
+    for column in MEASUREMENT_COLUMNS.columns:
         assert column.dimension in UNITS_BY_DIMENSION
         names = {normalize_column_name(name) for name in column.synonyms}
         # The name used by the calculations is always accepted.
@@ -36,13 +34,13 @@ def test_each_name_means_only_one_column():
         for name in names:
             assert name not in owners, f"{name}: {column.key} and {owners[name]}"
             owners[name] = column.key
-    for name in KNOWN_IGNORED_COLUMN_NAMES:
+    for name in MEASUREMENT_COLUMNS.ignored_names:
         assert normalize_column_name(name) not in owners
 
 
 def test_each_control_mode_has_its_column():
     assert set(CONTROL_MODE_COLUMN) == {option.value for option in CONTROL_MODES}
-    assert set(CONTROL_MODE_COLUMN.values()) <= set(MEASUREMENT_COLUMNS_BY_KEY)
+    assert set(CONTROL_MODE_COLUMN.values()) <= set(MEASUREMENT_COLUMNS.by_key)
 
 
 @pytest.mark.parametrize(

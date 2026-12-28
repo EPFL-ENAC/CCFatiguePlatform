@@ -14,10 +14,10 @@ from ccfatigue.upload.normalizing.column_mapping import (
 )
 from ccfatigue.upload.normalizing.form_values import format_number
 from ccfatigue.upload.reading.table_reader import RawTable
+from ccfatigue.upload.vocabulary.column_list import ColumnList
 from ccfatigue.upload.vocabulary.experiment_fields import get_raw_value
 from ccfatigue.upload.vocabulary.measurement_columns import (
     CONTROL_MODE_COLUMN,
-    MEASUREMENT_COLUMNS_BY_KEY,
     get_required_column_groups,
 )
 from ccfatigue.upload.vocabulary.unit_catalog import (
@@ -38,9 +38,9 @@ REQUIRED_COLUMN_MISSING = "REQUIRED_COLUMN_MISSING"
 CONTROL_MODE_COLUMN_MISSING = "CONTROL_MODE_COLUMN_MISSING"
 
 
-def _join_labels(keys, separator: str = " or ") -> str:
+def _join_labels(keys, column_list: ColumnList) -> str:
     """Write the names of columns, as "'Displacement' or 'Axial strain'"."""
-    return separator.join(f"'{MEASUREMENT_COLUMNS_BY_KEY[key].label}'" for key in keys)
+    return " or ".join(f"'{column_list.by_key[key].label}'" for key in keys)
 
 
 def _describe(column: ResolvedColumn) -> str:
@@ -50,7 +50,10 @@ def _describe(column: ResolvedColumn) -> str:
 
 
 def _check_header(
-    checker: FileChecker, column: ResolvedColumn, raw_table: RawTable
+    checker: FileChecker,
+    column: ResolvedColumn,
+    raw_table: RawTable,
+    column_list: ColumnList,
 ) -> None:
     """The column must have a name that we know, or it is not used."""
 
@@ -85,7 +88,7 @@ def _check_header(
             COLUMN_NAME_UNKNOWN,
             Severity.WARNING,
             f"We do not know the name of {_describe(column)}. It is not used.",
-            f"Did you mean {_join_labels(column.suggestions)}?"
+            f"Did you mean {_join_labels(column.suggestions, column_list)}?"
             if column.suggestions
             else "Choose its meaning in the table of the columns, or ignore it.",
         )
@@ -147,7 +150,10 @@ def _check_duplicates(checker: FileChecker, columns: list[ResolvedColumn]) -> No
 
 
 def _check_missing_columns(
-    checker: FileChecker, columns: list[ResolvedColumn], experiment_answers: dict
+    checker: FileChecker,
+    columns: list[ResolvedColumn],
+    experiment_answers: dict,
+    column_list: ColumnList,
 ) -> None:
     """
     The calculations need some columns.
@@ -165,8 +171,8 @@ def _check_missing_columns(
         if not group & present:
             checker.add_to_file(
                 REQUIRED_COLUMN_MISSING,
-                f"This kind of test needs a column {_join_labels(sorted(group))}, "
-                "but the file has none.",
+                "This kind of test needs a column "
+                f"{_join_labels(sorted(group), column_list)}, but the file has none.",
                 "Add the column, or choose it in the table of the columns.",
             )
     control_mode = str(get_raw_value(experiment_answers, "control_mode"))
@@ -175,7 +181,7 @@ def _check_missing_columns(
         checker.add_to_file(
             CONTROL_MODE_COLUMN_MISSING,
             f"The control mode is '{control_mode}', but the file has no column "
-            f"{_join_labels([controlled])}.",
+            f"{_join_labels([controlled], column_list)}.",
             "Add the column, or check the control mode.",
             Severity.WARNING,
         )
@@ -198,12 +204,13 @@ def run_column_checks(
     raw_table: RawTable,
     experiment_answers: dict,
     specimen_id: str,
+    column_list: ColumnList,
 ) -> list[Finding]:
     """Check the columns of a data file."""
     checker = FileChecker(specimen_id)
     for column in columns:
         if column.concept is None:
-            _check_header(checker, column, raw_table)
+            _check_header(checker, column, raw_table, column_list)
         elif column.status in (
             STATUS_RECOGNIZED,
             STATUS_UNKNOWN_UNIT,
@@ -211,5 +218,5 @@ def run_column_checks(
         ):
             _check_unit(checker, column)
     _check_duplicates(checker, columns)
-    _check_missing_columns(checker, columns, experiment_answers)
+    _check_missing_columns(checker, columns, experiment_answers, column_list)
     return checker.findings

@@ -16,7 +16,9 @@ def build_vocabulary_payload() -> dict:
     return {
         "experiment_fields": [asdict(field) for field in EXPERIMENT_FIELDS],
         "specimen_fields": [asdict(field) for field in SPECIMEN_FIELDS],
-        "measurement_columns": [asdict(column) for column in MEASUREMENT_COLUMNS],
+        "measurement_columns": [
+            asdict(column) for column in MEASUREMENT_COLUMNS.columns
+        ],
         # The unit that we store comes first.
         "units_by_dimension": {
             dimension: [asdict(unit) for unit in units]

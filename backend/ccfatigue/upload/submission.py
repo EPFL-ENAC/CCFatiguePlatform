@@ -23,6 +23,7 @@ from ccfatigue.upload.normalizing.form_values import (
 )
 from ccfatigue.upload.normalizing.prepared_table import TABLE_CACHE, LoadedFile
 from ccfatigue.upload.normalizing.table_normalizer import NormalizedTable
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +62,8 @@ def store_submission(
             number = test.sequential_number
             store_original(session, submission.id, test.id, number, name, content)
             # One table at a time, because all of them could fill the memory.
-            measurements = to_csv(TABLE_CACHE.get(file, specimen).table)
+            prepared = TABLE_CACHE.get(file, specimen, MEASUREMENT_COLUMNS)
+            measurements = to_csv(prepared.table)
             store_measurements(session, submission.id, test.id, name, measurements)
         try:
             # After an error, only the results are cancelled.

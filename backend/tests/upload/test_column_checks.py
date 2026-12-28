@@ -4,6 +4,7 @@ from table_helpers import SPECIMEN_ID, build_table, make_values
 
 from ccfatigue.upload.checks.column_checks import check_file_attached, run_column_checks
 from ccfatigue.upload.drafts.draft_models import ColumnOverride
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 QUASI_STATIC = make_values(experiment_type="QS", qs_experiment_type="tensile")
 FATIGUE = make_values(experiment_type="FA", fa_experiment_type="tensile")
@@ -13,7 +14,9 @@ def check(headers, experiment=QUASI_STATIC, overrides=None):
     """Check a file that has these headers, and one row of numbers."""
     row = ",".join("1" for _ in headers.split(","))
     raw_table, columns, _ = build_table(f"{headers}\n{row}\n", overrides)
-    return run_column_checks(columns, raw_table, experiment, SPECIMEN_ID)
+    return run_column_checks(
+        columns, raw_table, experiment, SPECIMEN_ID, MEASUREMENT_COLUMNS
+    )
 
 
 @pytest.mark.parametrize(
@@ -65,7 +68,12 @@ def test_the_conversion_is_explained():
 
 def test_an_empty_column_without_name_is_accepted():
     raw_table, columns, _ = build_table("Load [N],,u [mm]\n1,,2\n")
-    assert run_column_checks(columns, raw_table, QUASI_STATIC, SPECIMEN_ID) == []
+    assert (
+        run_column_checks(
+            columns, raw_table, QUASI_STATIC, SPECIMEN_ID, MEASUREMENT_COLUMNS
+        )
+        == []
+    )
 
 
 def test_two_columns_with_the_same_meaning():

@@ -7,6 +7,7 @@ from ccfatigue.upload.normalizing.table_normalizer import (
     normalize_table,
 )
 from ccfatigue.upload.reading.table_reader import RawTable, read_table
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 SPECIMEN_ID = "0123456789ab"
 
@@ -26,7 +27,9 @@ def build_table(
 ) -> tuple[RawTable, list, NormalizedTable]:
     """Read a file. Return its table of texts, its columns, and its numbers."""
     raw_table = read_csv_text(text)
-    columns = resolve_column_mappings(raw_table.headers, overrides or {})
+    columns = resolve_column_mappings(
+        raw_table.headers, overrides or {}, MEASUREMENT_COLUMNS
+    )
     return raw_table, columns, normalize_table(raw_table, columns)
 
 

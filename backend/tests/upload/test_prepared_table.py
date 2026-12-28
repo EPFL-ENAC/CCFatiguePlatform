@@ -9,6 +9,7 @@ from ccfatigue.upload.normalizing.prepared_table import (
     apply_cell_edits,
     prepare_table,
 )
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 TEXT = "Load [N],u [mm]\n1,x\n3,4\n"
 
@@ -49,7 +50,7 @@ def test_prepare_table():
         cell_edits=[make_edit(2, 1, "2")],
         column_overrides={0: ColumnOverride(unit="kN")},
     )
-    prepared = prepare_table(make_file(TEXT), specimen)
+    prepared = prepare_table(make_file(TEXT), specimen, MEASUREMENT_COLUMNS)
     assert prepared.read_findings == []
     assert len(prepared.resolved_columns) == 2
     assert prepared.table.values.to_dict("list") == {"Load": [1000, 3000], "u": [2, 4]}
@@ -57,7 +58,7 @@ def test_prepare_table():
 
 def test_a_file_that_cannot_be_read():
     specimen = SpecimenDraft(specimen_id="a")
-    prepared = prepare_table(make_file("x", "data.pdf"), specimen)
+    prepared = prepare_table(make_file("x", "data.pdf"), specimen, MEASUREMENT_COLUMNS)
     assert [f.code for f in prepared.read_findings] == ["FILE_TYPE_NOT_SUPPORTED"]
     assert prepared.table is None
 
@@ -66,29 +67,40 @@ def test_the_file_is_read_again_only_if_something_changed():
     cache = PreparedTableCache(1_000_000)
     counted = CountedFile()
     specimen = SpecimenDraft(specimen_id="a")
-    first = cache.get(counted.file, specimen)
+    first = cache.get(counted.file, specimen, MEASUREMENT_COLUMNS)
     # The answers of the form do not change the table.
-    assert cache.get(counted.file, specimen.copy(update={"field_values": {}})) is first
+    assert (
+        cache.get(
+            counted.file,
+            specimen.copy(update={"field_values": {}}),
+            MEASUREMENT_COLUMNS,
+        )
+        is first
+    )
     assert counted.read_count == 1
 
     specimen.cell_edits.append(make_edit(2, 1, "2"))
-    assert cache.get(counted.file, specimen).table.values["u"].tolist() == [2, 4]
+    assert cache.get(counted.file, specimen, MEASUREMENT_COLUMNS).table.values[
+        "u"
+    ].tolist() == [2, 4]
     specimen.column_overrides[0] = ColumnOverride(is_ignored=True)
-    assert not cache.get(counted.file, specimen).table.has_column("Load")
+    assert not cache.get(counted.file, specimen, MEASUREMENT_COLUMNS).table.has_column(
+        "Load"
+    )
     assert counted.read_count == 3
 
     other = CountedFile("Load [N],u [mm]\n1,2\n", file_id="2")
-    assert cache.get(other.file, specimen).table.row_count == 1
+    assert cache.get(other.file, specimen, MEASUREMENT_COLUMNS).table.row_count == 1
 
 
 def test_forget():
     cache = PreparedTableCache(1_000_000)
     counted = CountedFile()
     specimen = SpecimenDraft(specimen_id="a")
-    cache.get(counted.file, specimen)
+    cache.get(counted.file, specimen, MEASUREMENT_COLUMNS)
     cache.forget("a")
     cache.forget("unknown")
-    cache.get(counted.file, specimen)
+    cache.get(counted.file, specimen, MEASUREMENT_COLUMNS)
     assert counted.read_count == 2
 
 
@@ -98,10 +110,14 @@ def test_the_tables_not_used_for_the_longest_time_are_removed(monkeypatch):
     cache = PreparedTableCache(8)
     files = {name: CountedFile() for name in "abc"}
     for name in "abac":
-        cache.get(files[name].file, SpecimenDraft(specimen_id=name))
+        cache.get(
+            files[name].file, SpecimenDraft(specimen_id=name), MEASUREMENT_COLUMNS
+        )
     # b was the oldest, so only b is read again.
     for name in "acb":
-        cache.get(files[name].file, SpecimenDraft(specimen_id=name))
+        cache.get(
+            files[name].file, SpecimenDraft(specimen_id=name), MEASUREMENT_COLUMNS
+        )
     assert {name: file.read_count for name, file in files.items()} == {
         "a": 1,
         "b": 2,
@@ -114,6 +130,8 @@ def test_a_table_that_is_too_large_is_not_kept(monkeypatch):
     cache = PreparedTableCache(3)
     counted = CountedFile()
     for _ in range(2):
-        prepared = cache.get(counted.file, SpecimenDraft(specimen_id="a"))
+        prepared = cache.get(
+            counted.file, SpecimenDraft(specimen_id="a"), MEASUREMENT_COLUMNS
+        )
         assert prepared.table.row_count == 2
     assert counted.read_count == 2

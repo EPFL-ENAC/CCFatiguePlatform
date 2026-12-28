@@ -6,11 +6,14 @@ from ccfatigue.upload.normalizing.column_mapping import (
     resolve_column_mappings,
     to_column_summary,
 )
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 
 def resolve(header, override=None):
     """Find the name and the unit of a single column."""
-    [column] = resolve_column_mappings([header], {0: override} if override else {})
+    [column] = resolve_column_mappings(
+        [header], {0: override} if override else {}, MEASUREMENT_COLUMNS
+    )
     return column
 
 
@@ -71,14 +74,16 @@ def test_an_empty_correction_changes_nothing():
 
 def test_two_columns_with_the_same_meaning():
     headers = ["Load [N]", "Force [kN]", "u [mm]"]
-    columns = resolve_column_mappings(headers, {})
+    columns = resolve_column_mappings(headers, {}, MEASUREMENT_COLUMNS)
     assert [column.status for column in columns] == [
         "duplicate",
         "duplicate",
         "recognized",
     ]
     # The user ignores one of them.
-    columns = resolve_column_mappings(headers, {1: ColumnOverride(is_ignored=True)})
+    columns = resolve_column_mappings(
+        headers, {1: ColumnOverride(is_ignored=True)}, MEASUREMENT_COLUMNS
+    )
     assert columns[0].status == "recognized"
 
 
