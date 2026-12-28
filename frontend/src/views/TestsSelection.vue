@@ -2,7 +2,8 @@
   <v-container>
     <v-card elevation="0">
       <experiment-specifications :experiment="experiment.experiment" />
-      <v-row justify="center" class="mt-4 mb-5">
+      <aggregated-data v-if="isAggregated" :points="experiment.snPoints" />
+      <v-row v-if="!isAggregated" justify="center" class="mt-4 mb-5">
         <v-col v-if="experiment?.experiment?.experiment_type === 'FA'" cols="5">
           <v-card>
             <v-card-title>
@@ -45,6 +46,7 @@
         </v-col>
       </v-row>
       <v-data-table
+        v-if="!isAggregated"
         v-model="testsSelected"
         :headers="headers"
         :items="numberedTests"
@@ -62,7 +64,9 @@
       <v-container>
         <v-row justify="end">
           <v-btn class="ma-2" @click="goBack"> Back </v-btn>
+          <!-- Aggregated data have no curves to show. -->
           <v-btn
+            v-if="!isAggregated"
             class="ma-2"
             :disabled="testsSelected.length === 0"
             @click="goToTestsDashboard"
@@ -76,6 +80,7 @@
 </template>
 
 <script>
+import AggregatedData from "@/components/AggregatedData.vue";
 import SimpleChart from "@/components/charts/SimpleChart.vue";
 import ExperimentSpecifications from "@/components/ExperimentSpecifications.vue";
 import { formatTick } from "@/utils/formatters";
@@ -84,6 +89,7 @@ import { mapState } from "vuex";
 export default {
   name: "TestsSelection",
   components: {
+    AggregatedData,
     ExperimentSpecifications,
     SimpleChart,
   },
@@ -106,6 +112,9 @@ export default {
     ...mapState("experiments", {
       experiment: "oneExperiment",
     }),
+    isAggregated() {
+      return this.experiment.experiment?.data_level === "aggregated";
+    },
     numberedTests() {
       const mapped = this.experiment.tests.map((test) => {
         const hasLoadData = test.maximum_load && test.width && test.thickness;

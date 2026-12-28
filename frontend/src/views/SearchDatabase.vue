@@ -198,7 +198,7 @@ export default {
 
       headers: [
         { text: "Laboratory", value: "laboratory" },
-        { text: "Experiment Type", value: "experiment_type" },
+        { text: "Experiment Type", value: "type_display" },
         { text: "Researcher", value: "researcher" },
         { text: "Date", value: "date" },
         { text: "Fracture", value: "fracture_display" }, // <--- the new datastructure fracture

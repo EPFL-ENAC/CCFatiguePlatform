@@ -48,6 +48,8 @@ def test_the_fields_are_the_columns_of_the_database():
     columns = {column.name for column in Experiment.__table__.columns}
     # The database keeps the first and the last name together.
     columns -= {"id", "researcher"}
+    # Nobody can choose it on the upload page yet.
+    columns.remove("data_level")
     columns |= {"researcher_first_name", "researcher_last_name"}
     # It is in the table submission, because an experiment is public.
     columns.add("uploader_email")

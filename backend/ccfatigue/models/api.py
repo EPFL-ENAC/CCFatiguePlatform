@@ -22,6 +22,7 @@ class ExperimentModel(OrmModel):
     researcher: str
     date: Optional[str]
     experiment_type: str
+    data_level: str
 
     fa_experiment_type: Optional[str]
     qs_experiment_type: Optional[str]
@@ -90,6 +91,8 @@ class TestModel(OrmModel):
     number_of_cycles: Optional[int]
     maximum_load: Optional[float]
     run_out: Optional[bool]
+    stress_ratio: Optional[float]
+    maximum_stress: Optional[float]
     length: Optional[float]
     width: Optional[float]
     t: Optional[float]  
@@ -100,6 +103,17 @@ class TestModel(OrmModel):
     humidity: Optional[float]
     subset_size: Optional[float]
     step_size: Optional[float]
+
+
+class SnPointModel(OrmModel):
+    """One specimen of aggregated data: a point of the S-N graph."""
+
+    id: int
+    sequential_number: Optional[int]
+    stress_ratio: float
+    maximum_stress: float  # in MPa
+    number_of_cycles: int
+    run_out: Optional[bool]
 
 
 class ExperimentFieldNames(str, Enum):

@@ -35,5 +35,8 @@ async def get_tests(
             Test.experiment_id == experiment_id,
             Test.experiment_id.in_(PUBLISHED_EXPERIMENT_IDS),
         ),
+        # Without an order, a specimen could be on two pages, or on none.
+        Test.sequential_number,
+        Test.id,
     )
     return page

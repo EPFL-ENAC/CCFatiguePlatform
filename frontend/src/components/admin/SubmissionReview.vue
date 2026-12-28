@@ -181,7 +181,7 @@ export default {
             ({ specimen_id: id }) => id === location.specimen_id
           );
           const place = [
-            index >= 0 && `Specimen ${index + 1}`,
+            index >= 0 && this.nameFile(index + 1),
             location.row_number && `row ${location.row_number}`,
           ].filter(Boolean);
           return place.length ? `${place.join(", ")}: ${message}` : message;
@@ -192,12 +192,12 @@ export default {
         ({ sequential_number: number, columns, cells }) => [
           ...columns.map(
             (column) =>
-              `Specimen ${number}, column '${column.raw_header}': ` +
+              `${this.nameFile(number)}, column '${column.raw_header}': ` +
               this.describeColumn(column)
           ),
           ...cells.map(
             (cell) =>
-              `Specimen ${number}, row ${cell.row_number}, column ` +
+              `${this.nameFile(number)}, row ${cell.row_number}, column ` +
               `'${this.getHeader(number, cell.column_index)}': ` +
               `'${cell.old_value}' became '${cell.new_value}'`
           ),
@@ -240,6 +240,12 @@ export default {
         this.error = describeError(error);
       }
       this.isCalculating = false;
+    },
+    // Aggregated data are one file for all the specimens.
+    nameFile(number) {
+      return this.submission.experiment.data_level === "aggregated"
+        ? "Aggregated file"
+        : `Specimen ${number}`;
     },
     describeColumn({ status, concept_key: key, unit_symbol: unit }) {
       if (status === "ignored") return "not used";

@@ -20,8 +20,9 @@
           {{ value ? "hidden" : "published" }}
         </v-chip>
       </template>
-      <template #[`item.calculated_at`]="{ value }">
-        {{ value ? formatDate(value) : "–" }}
+      <template #[`item.calculated_at`]="{ item, value }">
+        <template v-if="isAggregated(item)">Aggregated data</template>
+        <template v-else>{{ value ? formatDate(value) : "–" }}</template>
       </template>
       <template #[`item.actions`]="{ item }">
         <div class="actions">
@@ -29,7 +30,9 @@
           <v-btn small text :disabled="busyId !== null" @click="toggle(item)">
             {{ item.is_hidden ? "Show again" : "Hide" }}
           </v-btn>
+          <!-- Aggregated data are already results. -->
           <v-btn
+            v-if="!isAggregated(item)"
             small
             text
             :disabled="busyId !== null"
@@ -154,6 +157,9 @@ export default {
     async deleteExperiment() {
       await this.$adminApi.deleteExperiment(this.toDelete.id);
       await this.load();
+    },
+    isAggregated({ data_level: level }) {
+      return level === "aggregated";
     },
     getReviewPage({ submission_id: id }) {
       return { name: "SubmissionReview", params: { id } };

@@ -25,9 +25,10 @@ class ExperimentModel {
    * @param id {Number}
    * @param researcher {String}
    * @param experimentType {String}
+   * @param dataLevel {String}
    */
-  constructor(id, researcher, experimentType) {
-    ExperimentModel.initialize(this, id, researcher, experimentType);
+  constructor(id, researcher, experimentType, dataLevel) {
+    ExperimentModel.initialize(this, id, researcher, experimentType, dataLevel);
   }
 
   /**
@@ -35,10 +36,11 @@ class ExperimentModel {
    * This method is used by the constructors of any subclasses, in order to implement multiple inheritance (mix-ins).
    * Only for internal use.
    */
-  static initialize(obj, id, researcher, experimentType) {
+  static initialize(obj, id, researcher, experimentType, dataLevel) {
     obj["id"] = id;
     obj["researcher"] = researcher;
     obj["experiment_type"] = experimentType;
+    obj["data_level"] = dataLevel;
   }
 
   /**
@@ -73,6 +75,12 @@ class ExperimentModel {
       if (data.hasOwnProperty("experiment_type")) {
         obj["experiment_type"] = ApiClient.convertToType(
           data["experiment_type"],
+          "String"
+        );
+      }
+      if (data.hasOwnProperty("data_level")) {
+        obj["data_level"] = ApiClient.convertToType(
+          data["data_level"],
           "String"
         );
       }
@@ -320,6 +328,11 @@ ExperimentModel.prototype["date"] = undefined;
  * @member {String} experiment_type
  */
 ExperimentModel.prototype["experiment_type"] = undefined;
+
+/**
+ * @member {String} data_level
+ */
+ExperimentModel.prototype["data_level"] = undefined;
 
 /**
  * @member {String} fa_experiment_type

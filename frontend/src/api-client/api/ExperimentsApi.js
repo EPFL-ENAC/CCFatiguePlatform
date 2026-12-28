@@ -15,6 +15,7 @@ import ApiClient from "../ApiClient";
 import FatigueTest from "../model/FatigueTest";
 import PageExperimentModel from "../model/PageExperimentModel";
 import QuasiStaticTest from "../model/QuasiStaticTest";
+import SnPointModel from "../model/SnPointModel";
 
 /**
  * Experiments service.
@@ -279,5 +280,61 @@ export default class ExperimentsApi {
         return response_and_data.data;
       }
     );
+  }
+
+  /**
+   * Get Sn Points
+   * Get all the points of an experiment with aggregated data
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with an object containing data of type {@link Array.<module:model/SnPointModel>} and HTTP response
+   */
+  getSnPointsWithHttpInfo(experimentId) {
+    let postBody = null;
+    // verify the required parameter 'experimentId' is set
+    if (experimentId === undefined || experimentId === null) {
+      throw new Error(
+        "Missing the required parameter 'experimentId' when calling getSnPoints"
+      );
+    }
+
+    let pathParams = {
+      experiment_id: experimentId,
+    };
+    let queryParams = {};
+    let headerParams = {};
+    let formParams = {};
+
+    let authNames = [];
+    let contentTypes = [];
+    let accepts = ["application/json"];
+    let returnType = [SnPointModel];
+    return this.apiClient.callApi(
+      "/experiments/{experiment_id}/sn-points",
+      "GET",
+      pathParams,
+      queryParams,
+      headerParams,
+      formParams,
+      postBody,
+      authNames,
+      contentTypes,
+      accepts,
+      returnType,
+      null
+    );
+  }
+
+  /**
+   * Get Sn Points
+   * Get all the points of an experiment with aggregated data
+   * @param {Number} experimentId
+   * @return {Promise} a {@link https://www.promisejs.org/|Promise}, with data of type {@link Array.<module:model/SnPointModel>}
+   */
+  getSnPoints(experimentId) {
+    return this.getSnPointsWithHttpInfo(experimentId).then(function (
+      response_and_data
+    ) {
+      return response_and_data.data;
+    });
   }
 }

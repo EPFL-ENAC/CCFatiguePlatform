@@ -86,6 +86,18 @@ class TestModel {
       if (data.hasOwnProperty("run_out")) {
         obj["run_out"] = ApiClient.convertToType(data["run_out"], "Boolean");
       }
+      if (data.hasOwnProperty("stress_ratio")) {
+        obj["stress_ratio"] = ApiClient.convertToType(
+          data["stress_ratio"],
+          "Number"
+        );
+      }
+      if (data.hasOwnProperty("maximum_stress")) {
+        obj["maximum_stress"] = ApiClient.convertToType(
+          data["maximum_stress"],
+          "Number"
+        );
+      }
       if (data.hasOwnProperty("length")) {
         obj["length"] = ApiClient.convertToType(data["length"], "Number");
       }
@@ -164,6 +176,16 @@ TestModel.prototype["maximum_load"] = undefined;
  * @member {Boolean} run_out
  */
 TestModel.prototype["run_out"] = undefined;
+
+/**
+ * @member {Number} stress_ratio
+ */
+TestModel.prototype["stress_ratio"] = undefined;
+
+/**
+ * @member {Number} maximum_stress
+ */
+TestModel.prototype["maximum_stress"] = undefined;
 
 /**
  * @member {Number} length

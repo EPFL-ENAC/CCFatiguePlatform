@@ -24,6 +24,7 @@ def list_experiments(session: Session) -> list[ManagedExperiment]:
             Experiment.researcher,
             Experiment.laboratory,
             Experiment.experiment_type,
+            Experiment.data_level,
             Experiment.date,
             Submission.id.label("submission_id"),
             (Submission.status == "hidden").label("is_hidden"),

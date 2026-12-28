@@ -13,8 +13,8 @@ from sqlalchemy.future import select
 from ccfatigue.experiment.fatigue import FatigueTest
 from ccfatigue.experiment.quasi_static import QuasiStaticTest
 from ccfatigue.experiment.stored_results import read_results
-from ccfatigue.models.api import ExperimentFieldNames, ExperimentModel
-from ccfatigue.models.database import Experiment
+from ccfatigue.models.api import ExperimentFieldNames, ExperimentModel, SnPointModel
+from ccfatigue.models.database import Experiment, Test
 from ccfatigue.services.database import get_session
 from ccfatigue.services.published import (
     PUBLISHED_EXPERIMENT_IDS,
@@ -70,6 +70,25 @@ async def get_field_distinct(
             if item[0] is not None
         ]
     )
+
+
+@router.get("/{experiment_id}/sn-points", response_model=List[SnPointModel])
+async def get_sn_points(
+    session: AsyncSession = Depends(get_session),
+    experiment_id: int = Path(...),
+):
+    """
+    Get all the points of an experiment with aggregated data
+    """
+    points = await session.scalars(
+        select(Test)
+        .join(Experiment, Experiment.id == Test.experiment_id)
+        .where(Experiment.id == experiment_id)
+        .where(Experiment.id.in_(PUBLISHED_EXPERIMENT_IDS))
+        .where(Experiment.data_level == "aggregated")
+        .order_by(Test.sequential_number)
+    )
+    return points.all()
 
 
 @router.get(

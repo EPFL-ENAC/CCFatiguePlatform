@@ -18,6 +18,8 @@ def test_the_fields_are_the_columns_of_the_database():
     columns = {column.name for column in SpecimenTable.__table__.columns}
     # We fill these columns ourselves.
     columns -= {"id", "experiment_id", "sequential_number"}
+    # These come from the file of aggregated data.
+    columns -= {"stress_ratio", "maximum_stress"}
     # The measuring points have their own table.
     assert set(SPECIMEN_FIELDS_BY_KEY) - {"measuring_points"} == columns
     assert len(SPECIMEN_FIELDS_BY_KEY) == len(SPECIMEN_FIELDS)

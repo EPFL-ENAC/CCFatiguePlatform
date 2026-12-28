@@ -25,6 +25,12 @@ class Experiment(Base):
     researcher = Column(String)
     date = Column(String)
     experiment_type = Column(Enum("FA", "QS", "OT", name="experiment_type"))
+    # "aggregated": only the final values of each specimen, without its measurements
+    data_level = Column(
+        Enum("measurements", "aggregated", name="data_level"),
+        server_default="measurements",
+        nullable=False,
+    )
     fa_experiment_type = Column(String)
     qs_experiment_type = Column(String)
     ot_experiment_type = Column(String)
@@ -88,6 +94,10 @@ class Test(Base):
     number_of_cycles = Column(Integer)
     maximum_load = Column(Float)
     run_out = Column(Boolean)
+
+    # Only for aggregated data. The stress is in MPa.
+    stress_ratio = Column(Float)
+    maximum_stress = Column(Float)
 
     length = Column(Float)
     width = Column(Float)

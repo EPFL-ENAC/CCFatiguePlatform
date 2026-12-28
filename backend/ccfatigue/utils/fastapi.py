@@ -30,6 +30,7 @@ async def get_page(
     model_type: type[M],
     session: AsyncSession,
     predicate: BooleanClauseList | ColumnElement,
+    *order: Column,
 ) -> Page[M]:
     model_keys: Set[str] = set(model_type.__fields__.keys())
     model_columns: List[Column] = [
@@ -37,7 +38,7 @@ async def get_page(
     ]
     page = await paginate(
         session,
-        select(*model_columns).where(predicate),
+        select(*model_columns).where(predicate).order_by(*order),
         model_type,
         __get_non_nan,
     )

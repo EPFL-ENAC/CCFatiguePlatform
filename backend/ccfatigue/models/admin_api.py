@@ -57,11 +57,12 @@ class ManagedExperiment(BaseModel):
     id: int
     submission_id: int
     is_hidden: bool
+    data_level: str
     researcher: str | None
     laboratory: str | None
     experiment_type: str | None
     date: str | None
-    calculated_at: datetime | None  # the oldest result of its specimens
+    calculated_at: datetime | None  # the oldest result, None for aggregated data
 
 
 class RecalculationReceipt(BaseModel):

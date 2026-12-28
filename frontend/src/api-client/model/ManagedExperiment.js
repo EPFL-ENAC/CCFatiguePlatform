@@ -26,9 +26,10 @@ class ManagedExperiment {
    * @param id {Number}
    * @param submissionId {Number}
    * @param isHidden {Boolean}
+   * @param dataLevel {String}
    */
-  constructor(id, submissionId, isHidden) {
-    ManagedExperiment.initialize(this, id, submissionId, isHidden);
+  constructor(id, submissionId, isHidden, dataLevel) {
+    ManagedExperiment.initialize(this, id, submissionId, isHidden, dataLevel);
   }
 
   /**
@@ -36,10 +37,11 @@ class ManagedExperiment {
    * This method is used by the constructors of any subclasses, in order to implement multiple inheritance (mix-ins).
    * Only for internal use.
    */
-  static initialize(obj, id, submissionId, isHidden) {
+  static initialize(obj, id, submissionId, isHidden, dataLevel) {
     obj["id"] = id;
     obj["submission_id"] = submissionId;
     obj["is_hidden"] = isHidden;
+    obj["data_level"] = dataLevel;
   }
 
   /**
@@ -66,6 +68,12 @@ class ManagedExperiment {
         obj["is_hidden"] = ApiClient.convertToType(
           data["is_hidden"],
           "Boolean"
+        );
+      }
+      if (data.hasOwnProperty("data_level")) {
+        obj["data_level"] = ApiClient.convertToType(
+          data["data_level"],
+          "String"
         );
       }
       if (data.hasOwnProperty("researcher")) {
@@ -114,6 +122,11 @@ ManagedExperiment.prototype["submission_id"] = undefined;
  * @member {Boolean} is_hidden
  */
 ManagedExperiment.prototype["is_hidden"] = undefined;
+
+/**
+ * @member {String} data_level
+ */
+ManagedExperiment.prototype["data_level"] = undefined;
 
 /**
  * @member {String} researcher

@@ -41,6 +41,9 @@ def process_experiment(session: Session, experiment: Experiment) -> None:
 
     New results replace the old ones. The caller must commit the session.
     """
+    # Aggregated data are already results.
+    if experiment.data_level == "aggregated":
+        return
     calculate = CALCULATIONS.get(experiment.experiment_type)
     if calculate is None:
         return

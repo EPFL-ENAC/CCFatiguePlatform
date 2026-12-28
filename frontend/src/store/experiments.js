@@ -19,6 +19,7 @@ export default {
       experimentId: null, // id of experiment
       experiment: {}, // the experiment itself
       tests: [], // list of tests fetched from API for that experiment
+      snPoints: null, // all the points of aggregated data. null: not loaded yet
       pagination: {
         page: 1, // page number of current fetched tests. Overwrirten by UI
         size: 0, // max number of fetched tests returned per request. Overwrirten by UI
@@ -47,6 +48,7 @@ export default {
         experimentId: payload.experimentId,
         experiment: {},
         tests: [],
+        snPoints: null,
         pagination: {
           page: payload.pagination.page,
           size: payload.pagination.size,
@@ -66,6 +68,10 @@ export default {
             exp.qs_experiment_type === "fracture"
               ? "Yes"
               : "No",
+          type_display:
+            exp.data_level === "aggregated"
+              ? `${exp.experiment_type} (aggregated)`
+              : exp.experiment_type,
         })),
         pagination: {
           page: data.page,
@@ -118,6 +124,9 @@ export default {
         loadingTests: false,
       };
     },
+    storeSnPoints(state, points) {
+      state.oneExperiment = { ...state.oneExperiment, snPoints: points };
+    },
     storeUnits(state, data) {
       state.units = data.reduce((acc, item) => {
         acc[item.subject] = item.unit;
@@ -144,7 +153,11 @@ export default {
       this._vm.$experimentsApi
         .getExperiments({ query: `id:${payload.experimentId}` })
         .then(
-          (data) => commit("storeOneExperiment", data),
+          (data) => {
+            commit("storeOneExperiment", data);
+            if (data.items[0]?.data_level === "aggregated")
+              dispatch("fetchSnPoints", payload.experimentId);
+          },
           // eslint-disable-next-line no-console
           (error) => console.error(error)
         );
@@ -159,6 +172,13 @@ export default {
           (error) => console.error(error)
         );
     },
+    fetchSnPoints({ commit }, experimentId) {
+      this._vm.$experimentsApi.getSnPoints(experimentId).then(
+        (points) => commit("storeSnPoints", points),
+        // eslint-disable-next-line no-console
+        (error) => console.error(error)
+      );
+    },
     // The same data for an admin, before the publication.
     fetchSubmission({ commit }, { submissionId, pagination: { page, size } }) {
       this._vm.$adminApi.getSubmission(submissionId).then(
@@ -170,6 +190,7 @@ export default {
             size,
             total: tests.length,
           });
+          commit("storeSnPoints", tests);
         },
         // eslint-disable-next-line no-console
         (error) => console.error(error)
