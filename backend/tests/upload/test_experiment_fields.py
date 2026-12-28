@@ -12,12 +12,14 @@ from ccfatigue.upload.vocabulary.experiment_fields import (
     get_raw_value,
     get_required_experiment_field_keys,
     get_visible_experiment_field_keys,
+    is_aggregated,
     is_fracture_test,
 )
 from ccfatigue.upload.vocabulary.unit_catalog import UNITS_BY_DIMENSION
 
 FATIGUE = {
     "fa_experiment_type",
+    "data_level",
     "fatigue_loading_type_flt",
     "flt_add_info",
     "fatigue_r_ratio",
@@ -48,8 +50,6 @@ def test_the_fields_are_the_columns_of_the_database():
     columns = {column.name for column in Experiment.__table__.columns}
     # The database keeps the first and the last name together.
     columns -= {"id", "researcher"}
-    # Nobody can choose it on the upload page yet.
-    columns.remove("data_level")
     columns |= {"researcher_first_name", "researcher_last_name"}
     # It is in the table submission, because an experiment is public.
     columns.add("uploader_email")
@@ -84,7 +84,12 @@ def test_an_empty_answer_is_no_answer(answer, expected):
         ),
         (
             {"experiment_type": "FA", "fa_experiment_type": "fracture"},
-            {"qs_experiment_type"} | OTHER_TEST,
+            {"qs_experiment_type", "data_level"} | OTHER_TEST,
+        ),
+        # The R ratio of each specimen is in the file.
+        (
+            {"experiment_type": "FA", "data_level": "aggregated"},
+            {"qs_experiment_type", "fatigue_r_ratio"} | OTHER_TEST | FRACTURE,
         ),
         (
             {"experiment_type": "QS", "qs_experiment_type": "tensile"},
@@ -139,6 +144,10 @@ def test_fields_shown_for_each_material(material, shown):
             FATIGUE_REQUIRED,
         ),
         (
+            {"experiment_type": "FA", "loading_rate": 2, "data_level": "aggregated"},
+            (FATIGUE_REQUIRED | {"loading_rate"}) - {"fatigue_r_ratio"},
+        ),
+        (
             {"experiment_type": "QS", "qs_experiment_type": "fracture"},
             {"qs_experiment_type", "fracture_mode_fm"},
         ),
@@ -168,6 +177,22 @@ def test_an_old_hidden_answer_does_not_count():
         "qs_experiment_type": "tensile",
     }
     assert not is_fracture_test(values)
+
+
+@pytest.mark.parametrize(
+    "changes, expected",
+    [
+        ({}, True),
+        ({"data_level": "measurements"}, False),
+        ({"data_level": None}, False),
+        # The old answer of a field that is now hidden.
+        ({"fa_experiment_type": "fracture"}, False),
+        ({"experiment_type": "QS"}, False),
+    ],
+)
+def test_aggregated_data_are_only_for_fatigue_without_fracture(changes, expected):
+    values = {"experiment_type": "FA", "data_level": "aggregated", **changes}
+    assert is_aggregated(values) is expected
 
 
 @pytest.mark.parametrize(

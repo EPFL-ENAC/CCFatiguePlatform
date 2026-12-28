@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from ccfatigue.upload.normalizing.column_mapping import ResolvedColumn
+from ccfatigue.upload.normalizing.form_values import BOOLEAN_BY_TEXT
 from ccfatigue.upload.reading.table_reader import RawTable
 from ccfatigue.upload.vocabulary.column_list import ColumnDefinition
 from ccfatigue.upload.vocabulary.unit_catalog import (
@@ -71,7 +72,11 @@ def _normalize_column(
     cells = raw_cells
     if raw_table.decimal_mark == ",":
         cells = cells.str.replace(",", ".", regex=False)
-    numbers = pd.to_numeric(cells, errors="coerce").astype(float)
+    if column.concept.is_boolean:
+        # Yes is 1 and no is 0.
+        numbers = cells.str.strip().str.lower().map(BOOLEAN_BY_TEXT).astype(float)
+    else:
+        numbers = pd.to_numeric(cells, errors="coerce").astype(float)
     numbers = numbers.where(np.isfinite(numbers))
 
     # Looking at the text is slow, so we do it only for the cells without a number.

@@ -64,7 +64,7 @@
             class="step"
             @click="goToStep(2)"
           >
-            Specimens and data files
+            {{ isAggregated ? "Data file" : "Specimens and data files" }}
             <small>{{ describeErrors(specimenErrors) }}</small>
           </v-stepper-step>
           <v-divider />
@@ -92,7 +92,7 @@
               />
               <v-spacer />
               <v-btn color="primary" depressed @click="goToStep(2)">
-                Next: specimens
+                Next: {{ isAggregated ? "data file" : "specimens" }}
                 <v-icon right>mdi-chevron-right</v-icon>
               </v-btn>
             </div>
@@ -100,10 +100,20 @@
 
           <v-stepper-content :step="2">
             <p class="text-body-2">
-              Add each specimen that you tested, with its form and its data
-              file.
+              <template v-if="isAggregated">
+                Send one file with the final values of all the specimens.
+              </template>
+              <template v-else>
+                Add each specimen that you tested, with its form and its data
+                file.
+              </template>
             </p>
-            <v-row>
+            <specimen-file
+              v-if="isAggregated"
+              ref="specimenFile"
+              :specimen="aggregatedFile"
+            />
+            <v-row v-else>
               <v-col cols="12" md="4">
                 <specimen-list />
               </v-col>
@@ -175,6 +185,7 @@ export default {
   computed: {
     ...mapState("upload", [
       "actionError",
+      "aggregatedFile",
       "formState",
       "isChanging",
       "isOpenElsewhere",
@@ -185,7 +196,13 @@ export default {
       "startError",
       "vocabulary",
     ]),
-    ...mapGetters("upload", ["countFindings", "isReady", "saveError"]),
+    ...mapGetters("upload", [
+      "countFindings",
+      "isAggregated",
+      "isReady",
+      "saveError",
+      "sentSpecimens",
+    ]),
     selected() {
       return this.specimens.find(({ id }) => id === this.selectedId);
     },
@@ -194,9 +211,9 @@ export default {
     },
     specimenErrors() {
       // Without any specimen, there is one error: add one.
-      return this.specimens.length === 0
+      return this.sentSpecimens.length === 0
         ? 1
-        : this.specimens.reduce(
+        : this.sentSpecimens.reduce(
             (sum, { id }) => sum + this.countFindings(id, "error"),
             0
           );
@@ -233,21 +250,22 @@ export default {
     },
     async showStepErrors(step) {
       this.step = step;
-      const ids = this.specimens.map(({ id }) => id);
+      const ids = this.sentSpecimens.map(({ id }) => id);
       (step === 1 ? ["experiment"] : ids).forEach(this.showAllMessages);
       if (step === 2) {
         const wrong = ids.find((id) => this.countFindings(id, "error") > 0);
         if (!wrong) return;
-        this.selectSpecimen(wrong);
+        if (!this.isAggregated) this.selectSpecimen(wrong);
       }
       await this.$nextTick();
       if (step === 1) this.$refs.experimentForm.focusFirstError();
-      else if (!(await this.$refs.specimenForm.focusFirstError()))
+      // Aggregated data have no form: the problem is in the file.
+      else if (!(await this.$refs.specimenForm?.focusFirstError()))
         this.$refs.specimenFile.showProblems();
     },
     edit(formRef) {
       if (formRef === "experiment") return this.goToStep(1);
-      this.selectSpecimen(formRef);
+      if (!this.isAggregated) this.selectSpecimen(formRef);
       return this.goToStep(2);
     },
   },

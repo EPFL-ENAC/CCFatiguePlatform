@@ -45,9 +45,9 @@ export default {
   },
   methods: {
     getLabel(key) {
-      const { measurement_columns: columns } =
-        this.$store.state.upload.vocabulary;
-      return columns.find((column) => column.key === key).label;
+      const meanings = this.$store.getters["upload/getMeanings"];
+      return meanings(this.specimen.id).find((column) => column.key === key)
+        .label;
     },
   },
 };

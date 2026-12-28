@@ -23,9 +23,10 @@ from ccfatigue.upload.vocabulary.check_thresholds import (
     SPIKE_WINDOW,
     STRAIN_PLAUSIBLE_MAX_ABS,
 )
-from ccfatigue.upload.vocabulary.measurement_columns import get_required_column_groups
+from ccfatigue.upload.vocabulary.column_list import ColumnList
 
 VALUE_NOT_NUMERIC = "VALUE_NOT_NUMERIC"
+VALUE_NOT_BOOLEAN = "VALUE_NOT_BOOLEAN"
 VALUE_EMPTY = "VALUE_EMPTY"
 VALUE_NOT_FINITE = "VALUE_NOT_FINITE"
 ROW_EMPTY = "ROW_EMPTY"
@@ -75,7 +76,16 @@ class _ColumnChecker:
         return f"'{shorten(self.column.raw_cells[row])}'"
 
     def check_numbers(self, decimal_mark: str) -> None:
-        """Each cell must be empty, or a number."""
+        """Each cell must be empty, or a number. A yes or no is also a number here."""
+        if self.column.concept.is_boolean:
+            self._add(
+                self.column.is_not_numeric | self.column.is_not_finite,
+                VALUE_NOT_BOOLEAN,
+                Severity.ERROR,
+                lambda row: f"{self._quote(row)} in '{self.label}' is not yes or no.",
+                "Write yes or no.",
+            )
+            return
         self._add(
             self.column.is_not_numeric,
             VALUE_NOT_NUMERIC,
@@ -205,14 +215,16 @@ def _check_repeated_rows(checker: FileChecker, table: NormalizedTable) -> None:
     )
 
 
-def _get_columns_to_fill(table: NormalizedTable, experiment_answers: dict) -> set[str]:
+def _get_columns_to_fill(
+    table: NormalizedTable, experiment_answers: dict, column_list: ColumnList
+) -> set[str]:
     """
     Return the columns that cannot have empty cells.
 
     When the test needs a displacement or a strain, one complete column is enough.
     """
     to_fill = set()
-    for group in get_required_column_groups(experiment_answers):
+    for group in column_list.get_required_groups(experiment_answers):
         present = group & table.columns.keys()
         has_complete_column = any(
             not (table.columns[key].is_empty & ~table.blank_rows).any()
@@ -224,13 +236,16 @@ def _get_columns_to_fill(table: NormalizedTable, experiment_answers: dict) -> se
 
 
 def run_measurement_checks(
-    table: NormalizedTable, experiment_answers: dict, specimen_id: str
+    table: NormalizedTable,
+    experiment_answers: dict,
+    specimen_id: str,
+    column_list: ColumnList,
 ) -> list[Finding]:
     """Check the values of a data file."""
     checker = FileChecker(specimen_id)
     _check_empty_rows(checker, table)
     _check_repeated_rows(checker, table)
-    columns_to_fill = _get_columns_to_fill(table, experiment_answers)
+    columns_to_fill = _get_columns_to_fill(table, experiment_answers, column_list)
     for key, column in table.columns.items():
         checks = _ColumnChecker(checker, column, table.values[key])
         checks.check_numbers(table.raw_table.decimal_mark)

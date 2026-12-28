@@ -8,6 +8,28 @@ from ccfatigue.upload.vocabulary.experiment_fields import (
 )
 
 
+def get_required_column_groups(experiment_values: dict) -> list[set[str]]:
+    """
+    Return the columns that the calculations need for this kind of test.
+
+    The file must contain at least one column of each group.
+    """
+    experiment_type = get_raw_value(experiment_values, "experiment_type")
+    is_fracture = is_fracture_test(experiment_values)
+    if experiment_type == "FA" and is_fracture:
+        return [{"Load"}, {"N_cycles"}, {"Crack_length"}, {"u"}]
+    if experiment_type == "FA":
+        return [{"Load"}, {"N_cycles"}, {"exx"}]
+    if experiment_type == "QS" and is_fracture:
+        return [{"Load"}, {"u"}, {"Crack_length"}]
+    if experiment_type == "QS":
+        return [{"Load"}, {"u", "exx"}]
+    if experiment_type == "OT":
+        return [{"Load"}]
+    # The experiment type is not chosen yet.
+    return []
+
+
 MEASUREMENT_COLUMNS = ColumnList(
     columns=(
         ColumnDefinition(
@@ -97,6 +119,7 @@ MEASUREMENT_COLUMNS = ColumnList(
             minimum_value=0.0,
         ),
     ),
+    get_required_groups=get_required_column_groups,
     # Columns of the old files that are now fields of the form.
     ignored_names=(
         "Specimen_name",
@@ -104,6 +127,7 @@ MEASUREMENT_COLUMNS = ColumnList(
         "Test_Date",
         "Test date",
     ),
+    ignored_reason="this information is now in the form of the specimen",
 )
 
 # The column that the machine controls.
@@ -112,28 +136,6 @@ CONTROL_MODE_COLUMN = {
     "Displacement Controlled": "u",
     "Strain controlled": "exx",
 }
-
-
-def get_required_column_groups(experiment_values: dict) -> list[set[str]]:
-    """
-    Return the columns that the calculations need for this kind of test.
-
-    The file must contain at least one column of each group.
-    """
-    experiment_type = get_raw_value(experiment_values, "experiment_type")
-    is_fracture = is_fracture_test(experiment_values)
-    if experiment_type == "FA" and is_fracture:
-        return [{"Load"}, {"N_cycles"}, {"Crack_length"}, {"u"}]
-    if experiment_type == "FA":
-        return [{"Load"}, {"N_cycles"}, {"exx"}]
-    if experiment_type == "QS" and is_fracture:
-        return [{"Load"}, {"u"}, {"Crack_length"}]
-    if experiment_type == "QS":
-        return [{"Load"}, {"u", "exx"}]
-    if experiment_type == "OT":
-        return [{"Load"}]
-    # The experiment type is not chosen yet.
-    return []
 
 
 def get_not_applicable_column_keys(experiment_values: dict) -> set[str]:

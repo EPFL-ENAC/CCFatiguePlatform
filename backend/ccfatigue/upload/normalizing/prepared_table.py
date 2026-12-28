@@ -25,7 +25,9 @@ from ccfatigue.upload.reading.table_reader import (
     RawTable,
     read_table,
 )
+from ccfatigue.upload.vocabulary.aggregated_columns import AGGREGATED_COLUMNS
 from ccfatigue.upload.vocabulary.column_list import ColumnList
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 # Number of cells kept in memory: about 1 GB.
 MAX_CACHED_CELLS = 12_000_000
@@ -49,6 +51,11 @@ class PreparedTable:
     read_findings: list[Finding]
     resolved_columns: list[ResolvedColumn] = field(default_factory=list)
     table: NormalizedTable | None = None
+
+
+def get_column_list(specimen: SpecimenDraft) -> ColumnList:
+    """Return the columns that the file of a specimen can contain."""
+    return AGGREGATED_COLUMNS if specimen.is_aggregated else MEASUREMENT_COLUMNS
 
 
 def apply_cell_edits(table: RawTable, edits: list[CellEdit]) -> RawTable:

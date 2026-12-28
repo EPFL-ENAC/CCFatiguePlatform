@@ -14,6 +14,7 @@ from ccfatigue.services.dataset_storage import (
     store_measurements,
     store_original,
 )
+from ccfatigue.upload.checks.check_runner import get_specimens
 from ccfatigue.upload.drafts.draft_models import Draft, SpecimenDraft
 from ccfatigue.upload.findings import CheckReport
 from ccfatigue.upload.normalizing.form_values import (
@@ -21,9 +22,13 @@ from ccfatigue.upload.normalizing.form_values import (
     get_specimen_values,
     parse_date,
 )
-from ccfatigue.upload.normalizing.prepared_table import TABLE_CACHE, LoadedFile
+from ccfatigue.upload.normalizing.prepared_table import (
+    TABLE_CACHE,
+    LoadedFile,
+    get_column_list,
+)
 from ccfatigue.upload.normalizing.table_normalizer import NormalizedTable
-from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
+from ccfatigue.upload.vocabulary.experiment_fields import is_aggregated
 
 logger = logging.getLogger(__name__)
 
@@ -45,26 +50,22 @@ def store_submission(
         corrections=_list_corrections(draft, report),
     )
     names = values.pop("researcher_first_name"), values.pop("researcher_last_name")
-    experiment = Experiment(
-        **values,
-        researcher=" ".join(names),
-        tests=[
+    experiment = Experiment(**values, researcher=" ".join(names))
+    if is_aggregated(draft.experiment_values):
+        file = files[draft.aggregated_file.specimen_id]
+        experiment.tests = _make_aggregated_tests(
+            _get_table(file, draft.aggregated_file)
+        )
+        r_ratios = {test.stress_ratio for test in experiment.tests}
+        # The experiment has an R ratio only if it is the same for all the specimens.
+        experiment.fatigue_r_ratio = r_ratios.pop() if len(r_ratios) == 1 else None
+    else:
+        experiment.tests = [
             _make_test(number, specimen, draft.experiment_values)
             for number, specimen in enumerate(draft.specimens, start=1)
-        ],
-    )
+        ]
     with store_dataset(session, submission, experiment):
-        for test, specimen in zip(experiment.tests, draft.specimens):
-            file = files[specimen.specimen_id]
-            # The name comes from the user: keep only its last part.
-            name = PureWindowsPath(file.original_filename).name
-            content = file.read_content()
-            number = test.sequential_number
-            store_original(session, submission.id, test.id, number, name, content)
-            # One table at a time, because all of them could fill the memory.
-            prepared = TABLE_CACHE.get(file, specimen, MEASUREMENT_COLUMNS)
-            measurements = to_csv(prepared.table)
-            store_measurements(session, submission.id, test.id, name, measurements)
+        _store_files(session, submission.id, experiment, draft, files)
         try:
             # After an error, only the results are cancelled.
             with session.begin_nested():
@@ -73,6 +74,60 @@ def store_submission(
             logger.exception("Submission %s: no results", submission.id)
             submission.status = "failed"
     return submission
+
+
+def _get_table(file: LoadedFile, specimen: SpecimenDraft) -> NormalizedTable:
+    """Read a file, with the corrections of the user."""
+    return TABLE_CACHE.get(file, specimen, get_column_list(specimen)).table
+
+
+def _store_files(
+    session: Session,
+    submission_id: int,
+    experiment: Experiment,
+    draft: Draft,
+    files: dict[str, LoadedFile],
+) -> None:
+    """Store each file as it was sent, and the clean measurements."""
+    for number, specimen in enumerate(get_specimens(draft), start=1):
+        file = files[specimen.specimen_id]
+        # The name comes from the user: keep only its last part.
+        name = PureWindowsPath(file.original_filename).name
+        content = file.read_content()
+        if specimen.is_aggregated:
+            # The values are already in the table test.
+            store_original(session, submission_id, None, 0, name, content)
+            continue
+        test_id = experiment.tests[number - 1].id
+        store_original(session, submission_id, test_id, number, name, content)
+        # One table at a time, because all of them could fill the memory.
+        measurements = to_csv(_get_table(file, specimen))
+        store_measurements(session, submission_id, test_id, name, measurements)
+
+
+def _make_aggregated_tests(table: NormalizedTable) -> list[Test]:
+    """Create one specimen for each row of the file."""
+    values = table.values
+    # Without this column, or in an empty cell, the specimen broke.
+    run_outs = values["run_out"].eq(1) if "run_out" in values else [False] * len(values)
+    return [
+        Test(
+            sequential_number=number,
+            stress_ratio=ratio,
+            maximum_stress=stress,
+            number_of_cycles=int(cycles),
+            run_out=bool(run_out),
+        )
+        for number, (ratio, stress, cycles, run_out) in enumerate(
+            zip(
+                values["stress_ratio"],
+                values["stress_max"],
+                values["cycles_to_failure"],
+                run_outs,
+            ),
+            start=1,
+        )
+    ]
 
 
 def _make_test(number: int, specimen: SpecimenDraft, experiment_answers: dict) -> Test:
@@ -112,7 +167,7 @@ def _list_corrections(draft: Draft, report: CheckReport) -> list[dict]:
             "cells": [edit.dict(exclude={"edited_at"}) for edit in specimen.cell_edits],
         }
         for number, (specimen, summary) in enumerate(
-            zip(draft.specimens, report.specimens), start=1
+            zip(get_specimens(draft), report.specimens), start=1
         )
         if specimen.cell_edits or specimen.column_overrides
     ]

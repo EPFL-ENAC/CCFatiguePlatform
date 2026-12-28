@@ -31,7 +31,11 @@ from ccfatigue.upload.drafts.draft_models import (
     SpecimenDraft,
 )
 from ccfatigue.upload.findings import CheckReport, SpecimenFeedback
-from ccfatigue.upload.normalizing.prepared_table import TABLE_CACHE, LoadedFile
+from ccfatigue.upload.normalizing.prepared_table import (
+    TABLE_CACHE,
+    LoadedFile,
+    get_column_list,
+)
 from ccfatigue.upload.reading.table_reader import (
     FIRST_DATA_ROW_NUMBER,
     RawTable,
@@ -44,8 +48,8 @@ from ccfatigue.upload.vocabulary.experiment_fields import (
     get_field_dimension,
     get_required_experiment_field_keys,
     get_visible_experiment_field_keys,
+    is_aggregated,
 )
-from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 from ccfatigue.upload.vocabulary.specimen_fields import (
     SPECIMEN_FIELDS_BY_KEY,
     get_required_specimen_field_keys,
@@ -118,10 +122,18 @@ def _edit_draft(draft_id: str) -> Iterator[Draft]:
 
 
 def _find_specimen(draft: Draft, specimen_id: str) -> SpecimenDraft:
+    """Find a specimen of the list."""
     for specimen in draft.specimens:
         if specimen.specimen_id == specimen_id:
             return specimen
     raise NotFoundError("This specimen does not exist any more.")
+
+
+def _find_file_owner(draft: Draft, specimen_id: str) -> SpecimenDraft:
+    """Find a specimen, or the file of aggregated data: both have a file to correct."""
+    if specimen_id == draft.aggregated_file.specimen_id:
+        return draft.aggregated_file
+    return _find_specimen(draft, specimen_id)
 
 
 def _check_keys(answers: dict, fields: dict) -> None:
@@ -139,7 +151,8 @@ def _get_file(draft: Draft, specimen: SpecimenDraft) -> LoadedFile | None:
 
 def _get_files(draft: Draft) -> dict[str, LoadedFile | None]:
     return {
-        specimen.specimen_id: _get_file(draft, specimen) for specimen in draft.specimens
+        specimen.specimen_id: _get_file(draft, specimen)
+        for specimen in check_runner.get_specimens(draft)
     }
 
 
@@ -147,10 +160,10 @@ def _get_table(draft: Draft, specimen: SpecimenDraft) -> RawTable:
     """Return the file of a specimen, with the corrections of the user."""
     file = _get_file(draft, specimen)
     if file is None:
-        raise DraftError("This specimen has no data file.")
-    table = TABLE_CACHE.get(file, specimen, MEASUREMENT_COLUMNS).table
+        raise DraftError("There is no data file.")
+    table = TABLE_CACHE.get(file, specimen, get_column_list(specimen)).table
     if table is None:
-        raise DraftError("The data file of this specimen cannot be read.")
+        raise DraftError("The data file cannot be read.")
     return table.raw_table
 
 
@@ -243,7 +256,7 @@ def save_data_file(
     if len(content) > MAX_FILE_SIZE:
         raise FileTooLargeError(f"The file is larger than {MAX_FILE_SIZE_MB} MB.")
     with _edit_draft(draft_id) as draft:
-        specimen = _find_specimen(draft, specimen_id)
+        specimen = _find_file_owner(draft, specimen_id)
         old_file = specimen.data_file
         specimen.data_file = draft_storage.save_data_file(
             draft_id, uploaded_name, content
@@ -260,11 +273,11 @@ def correct_column(
     draft_id: str, specimen_id: str, column_index: int, override: ColumnOverride
 ) -> Draft:
     """Save what the user says about a column. An empty correction removes it."""
-    key = override.concept_key
-    if key is not None and key not in MEASUREMENT_COLUMNS.by_key:
-        raise DraftError(f"Unknown column '{key}'.")
     with _edit_draft(draft_id) as draft:
-        specimen = _find_specimen(draft, specimen_id)
+        specimen = _find_file_owner(draft, specimen_id)
+        key = override.concept_key
+        if key is not None and key not in get_column_list(specimen).by_key:
+            raise DraftError(f"Unknown column '{key}'.")
         if not 0 <= column_index < len(_get_table(draft, specimen).headers):
             raise DraftError("This column is not in the file.")
         specimen.column_overrides[column_index] = override
@@ -278,7 +291,7 @@ def correct_cells(
 ) -> Draft:
     """Save the cells corrected by the user. The value of the file removes it."""
     with _edit_draft(draft_id) as draft:
-        specimen = _find_specimen(draft, specimen_id)
+        specimen = _find_file_owner(draft, specimen_id)
         cells = _get_table(draft, specimen).cells
         edits = {
             (edit.row_number, edit.column_index): edit for edit in specimen.cell_edits
@@ -305,7 +318,7 @@ def get_rows(
 ) -> FileRows:
     """Return some rows of a file, to show the cells around a problem."""
     draft = get_draft(draft_id)
-    specimen = _find_specimen(draft, specimen_id)
+    specimen = _find_file_owner(draft, specimen_id)
     table = _get_table(draft, specimen)
     start = max(first_row - FIRST_DATA_ROW_NUMBER, 0)
     end = min(last_row - FIRST_DATA_ROW_NUMBER + 1, start + MAX_ROWS)
@@ -357,7 +370,7 @@ def submit_draft(session: Session, draft_id: str) -> SubmissionReceipt:
 def check_specimen(draft_id: str, specimen_id: str) -> SpecimenFeedback:
     """Check one specimen, after a change of its file."""
     draft = get_draft(draft_id)
-    return _check_specimen(draft, _find_specimen(draft, specimen_id))
+    return _check_specimen(draft, _find_file_owner(draft, specimen_id))
 
 
 def compare_specimens(draft_id: str) -> ComparisonFeedback:
@@ -377,7 +390,10 @@ def _compare_specimens(draft: Draft) -> ComparisonFeedback:
 
 def _check_specimens(draft: Draft) -> SpecimensFeedback:
     return SpecimensFeedback(
-        specimens=[_check_specimen(draft, specimen) for specimen in draft.specimens],
+        specimens=[
+            _check_specimen(draft, specimen)
+            for specimen in check_runner.get_specimens(draft)
+        ],
         comparison=_compare_specimens(draft),
     )
 
@@ -388,4 +404,5 @@ def _get_form_state(answers: dict) -> FormState:
         required_experiment_fields=sorted(get_required_experiment_field_keys(answers)),
         visible_specimen_fields=sorted(get_visible_specimen_field_keys(answers)),
         required_specimen_fields=sorted(get_required_specimen_field_keys(answers)),
+        is_aggregated=is_aggregated(answers),
     )

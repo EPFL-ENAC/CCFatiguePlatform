@@ -9,6 +9,7 @@ from typing import Literal
 
 from ccfatigue.upload.vocabulary.field_options import (
     CONTROL_MODES,
+    DATA_LEVELS,
     EXPERIMENT_TYPES,
     FA_EXPERIMENT_TYPES,
     FATIGUE_LOADING_TYPES,
@@ -98,6 +99,16 @@ EXPERIMENT_FIELDS: tuple[FieldDefinition, ...] = (
         "choice",
         options=FA_EXPERIMENT_TYPES,
         help_text="Kind of fatigue loading; 'Fracture' enables crack analysis.",
+    ),
+    FieldDefinition(
+        "data_level",
+        "Kind of data",
+        "General",
+        "choice",
+        options=DATA_LEVELS,
+        help_text="Aggregated data are one file for all the specimens, with the R "
+        "ratio, the maximum stress and the number of cycles of each one. Empty means "
+        "measurements.",
     ),
     FieldDefinition(
         "qs_experiment_type",
@@ -379,6 +390,7 @@ LOADING_RATE_DIMENSION_BY_CONTROL_MODE = {
 # Fields shown only for some experiments.
 FATIGUE_KEYS = {
     "fa_experiment_type",
+    "data_level",
     "fatigue_loading_type_flt",
     "flt_add_info",
     "fatigue_r_ratio",
@@ -449,6 +461,15 @@ def is_fracture_test(experiment_values: dict) -> bool:
     return get_raw_value(experiment_values, test_type_key) == "fracture"
 
 
+def is_aggregated(experiment_values: dict) -> bool:
+    """Tell if there is one file with the final values of all the specimens."""
+    return (
+        get_raw_value(experiment_values, "experiment_type") == "FA"
+        and not is_fracture_test(experiment_values)
+        and get_raw_value(experiment_values, "data_level") == "aggregated"
+    )
+
+
 def get_field_dimension(
     definition: FieldDefinition, experiment_values: dict
 ) -> str | None:
@@ -472,6 +493,12 @@ def get_visible_experiment_field_keys(values: dict) -> set[str]:
         hidden |= OTHER_TEST_KEYS
     if not is_fracture_test(values):
         hidden |= FRACTURE_KEYS
+    else:
+        # A point of an S-N curve makes no sense for a crack.
+        hidden.add("data_level")
+    if is_aggregated(values):
+        # Each specimen has its own R ratio, in the file.
+        hidden.add("fatigue_r_ratio")
     if material != "Other polymers":
         hidden.add("other_polymers_add_info")
     if material == "Bulk adhesives":
@@ -491,8 +518,9 @@ def get_required_experiment_field_keys(values: dict) -> set[str]:
         required |= {
             "fa_experiment_type",
             "fatigue_loading_type_flt",
-            "fatigue_r_ratio",
         }
+        if not is_aggregated(values):
+            required.add("fatigue_r_ratio")
         if get_raw_value(values, "fatigue_loading_type_flt") == "Other":
             required.add("flt_add_info")
         # One of the two is enough: each is required while the other is empty.

@@ -42,6 +42,12 @@ const toOverride = ({ status, concept_key, unit_symbol }) =>
     ? { is_ignored: true }
     : { concept_key, unit: unit_symbol };
 
+const toSpecimen = (specimen) => ({
+  id: specimen.specimen_id,
+  fileName: specimen.data_file?.original_filename ?? "",
+  cellEdits: specimen.cell_edits,
+});
+
 // Returns the draft of the last visit, or a new one.
 async function openDraft(api) {
   const draftId = localStorage.getItem(DRAFT_ID_KEY);
@@ -68,6 +74,8 @@ export default {
     startError: "",
     isOpenElsewhere: false, // a more recent tab has the upload: this one stops saving
     specimens: [], // { id, fileName, cellEdits }, in the order of the page
+    // The file of aggregated data, with the same content as a specimen. It has no form.
+    aggregatedFile: null,
     selectedId: null, // the specimen that the page shows
     // The form of the experiment is forms.experiment, the others are forms[specimen id].
     forms: {},
@@ -83,6 +91,18 @@ export default {
 
   getters: {
     isReady: (state) => state.formState !== null,
+
+    isAggregated: (state) => state.formState?.is_aggregated ?? false,
+
+    // What the user sends in the second step: the specimens, or their common file.
+    sentSpecimens: (state, getters) =>
+      getters.isAggregated ? [state.aggregatedFile] : state.specimens,
+
+    // The meanings that a column of a file can have.
+    getMeanings: (state) => (id) =>
+      id === state.aggregatedFile.id
+        ? state.vocabulary.aggregated_columns
+        : state.vocabulary.measurement_columns,
 
     // The units offered for a field. Empty: the field has no unit to show.
     getUnitSymbols: (state) => (field) => {
@@ -117,14 +137,14 @@ export default {
 
     // The choices of the user in one file that the other files with the same headers do
     // not have yet: { id, columnIndex, override }.
-    getColumnsToCopy: (state) => (sourceId) => {
+    getColumnsToCopy: (state, getters) => (sourceId) => {
       const getColumns = (id) => state.forms[id].summary.columns;
       const getHeaders = (id) =>
         JSON.stringify(getColumns(id).map((column) => column.raw_header));
       const chosen = getColumns(sourceId).filter(
         ({ source }) => source === "user"
       );
-      return state.specimens
+      return getters.sentSpecimens
         .filter(({ id }) => getHeaders(id) === getHeaders(sourceId))
         .flatMap(({ id }) =>
           chosen.map((column) => ({
@@ -179,11 +199,11 @@ export default {
         const form = fromApiAnswers(answers, state.vocabulary.specimen_fields);
         Vue.set(state.forms, id, makeFormRecord(form));
       });
-      state.specimens = draft.specimens.map((specimen) => ({
-        id: specimen.specimen_id,
-        fileName: specimen.data_file?.original_filename ?? "",
-        cellEdits: specimen.cell_edits,
-      }));
+      state.specimens = draft.specimens.map(toSpecimen);
+      state.aggregatedFile = toSpecimen(draft.aggregated_file);
+      const { id: fileId } = state.aggregatedFile;
+      if (!state.forms[fileId])
+        Vue.set(state.forms, fileId, makeFormRecord(makeEmptyForm()));
       if (!ids.includes(state.selectedId)) state.selectedId = ids[0] ?? null;
     },
 
@@ -329,8 +349,9 @@ export default {
     },
 
     saveAllForms({ state, dispatch }) {
+      const ids = state.specimens.map(({ id }) => id);
       return Promise.all(
-        Object.keys(state.forms).map((formRef) => dispatch("saveForm", formRef))
+        ["experiment", ...ids].map((formRef) => dispatch("saveForm", formRef))
       );
     },
 

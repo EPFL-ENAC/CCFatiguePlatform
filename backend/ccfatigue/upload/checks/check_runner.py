@@ -3,6 +3,7 @@ Run all the checks of an upload.
 """
 from datetime import date
 
+from ccfatigue.upload.checks.aggregated_checks import run_aggregated_checks
 from ccfatigue.upload.checks.coherence_checks import (
     check_run_outs,
     run_coherence_checks,
@@ -27,8 +28,19 @@ from ccfatigue.upload.normalizing.form_values import (
     get_experiment_values,
     get_specimen_values,
 )
-from ccfatigue.upload.normalizing.prepared_table import TABLE_CACHE, LoadedFile
-from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
+from ccfatigue.upload.normalizing.prepared_table import (
+    TABLE_CACHE,
+    LoadedFile,
+    get_column_list,
+)
+from ccfatigue.upload.vocabulary.experiment_fields import is_aggregated
+
+
+def get_specimens(draft: Draft) -> list[SpecimenDraft]:
+    """Return what must be checked and stored: the specimens, or the common file."""
+    if is_aggregated(draft.experiment_values):
+        return [draft.aggregated_file]
+    return draft.specimens
 
 
 def _check_file(
@@ -37,25 +49,33 @@ def _check_file(
     """Check the file of a specimen, and compare it with the forms."""
     specimen_id = specimen.specimen_id
     summary = SpecimenSummary(specimen_id=specimen_id, row_count=0, columns=[])
-    findings = check_file_attached(specimen_id, file is not None)
+    findings = check_file_attached(
+        specimen_id, file is not None, specimen.is_aggregated
+    )
     if file is None:
         return findings, summary
-    prepared = TABLE_CACHE.get(file, specimen, MEASUREMENT_COLUMNS)
+    column_list = get_column_list(specimen)
+    prepared = TABLE_CACHE.get(file, specimen, column_list)
     findings += prepared.read_findings
     if prepared.table is None:
         return findings, summary
 
     table, columns = prepared.table, prepared.resolved_columns
     findings += run_column_checks(
-        columns, table.raw_table, experiment_answers, specimen_id, MEASUREMENT_COLUMNS
+        columns, table.raw_table, experiment_answers, specimen_id, column_list
     )
-    findings += run_measurement_checks(table, experiment_answers, specimen_id)
-    findings += run_coherence_checks(
-        get_experiment_values(experiment_answers),
-        get_specimen_values(specimen.field_values, experiment_answers),
-        table,
-        specimen_id,
+    findings += run_measurement_checks(
+        table, experiment_answers, specimen_id, column_list
     )
+    if specimen.is_aggregated:
+        findings += run_aggregated_checks(table, experiment_answers, specimen_id)
+    else:
+        findings += run_coherence_checks(
+            get_experiment_values(experiment_answers),
+            get_specimen_values(specimen.field_values, experiment_answers),
+            table,
+            specimen_id,
+        )
     summary.row_count = table.row_count
     summary.columns = [to_column_summary(column) for column in columns]
     return findings, summary
@@ -88,8 +108,10 @@ def check_specimen(
     file: LoadedFile | None,
     today: date | None = None,
 ) -> SpecimenFeedback:
-    """Check the form and the file of one specimen."""
-    findings = run_specimen_checks(specimen, experiment_answers, today)
+    """Check the form and the file of one specimen. Aggregated data have no form."""
+    findings = []
+    if not specimen.is_aggregated:
+        findings += run_specimen_checks(specimen, experiment_answers, today)
     file_findings, summary = _check_file(specimen, experiment_answers, file)
     findings = _sort_findings(findings + file_findings, [specimen])
     return SpecimenFeedback(findings=findings, summary=summary)
@@ -97,6 +119,8 @@ def check_specimen(
 
 def compare_specimens(draft: Draft) -> list[Finding]:
     """Compare the forms of the specimens with each other. No file is read."""
+    if is_aggregated(draft.experiment_values):
+        return []
     return check_specimen_list(draft.specimens) + check_run_outs(
         {
             specimen.specimen_id: get_specimen_values(
@@ -115,10 +139,10 @@ def run_all_checks(
 
     A file that we cannot read does not stop the checks of the other specimens.
     """
-    answers = draft.experiment_values
+    answers, specimens = draft.experiment_values, get_specimens(draft)
     feedbacks = [
         check_specimen(specimen, answers, files.get(specimen.specimen_id), today)
-        for specimen in draft.specimens
+        for specimen in specimens
     ]
     findings = run_experiment_checks(answers, today) + compare_specimens(draft)
     for feedback in feedbacks:
@@ -127,7 +151,7 @@ def run_all_checks(
     severities = [finding.severity for finding in findings]
     error_count = severities.count(Severity.ERROR)
     return CheckReport(
-        findings=_sort_findings(findings, draft.specimens),
+        findings=_sort_findings(findings, specimens),
         error_count=error_count,
         warning_count=severities.count(Severity.WARNING),
         can_submit=error_count == 0,

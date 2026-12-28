@@ -32,6 +32,12 @@ EXPERIMENT_TYPES = get_database_options(
     "experiment_type", FA="Fatigue", QS="Quasi-static", OT="Other test"
 )
 
+DATA_LEVELS = get_database_options(
+    "data_level",
+    measurements="Measurements of each specimen",
+    aggregated="Aggregated data: only the final values",
+)
+
 # "fracture" also starts the fracture calculations.
 FA_EXPERIMENT_TYPES = tuple(
     Option(value, value.capitalize())

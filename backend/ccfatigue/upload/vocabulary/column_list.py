@@ -6,6 +6,7 @@ Each kind of file has its own list, because the same name can mean something els
 import unicodedata
 from dataclasses import dataclass
 from functools import cached_property
+from typing import Callable
 
 
 @dataclass(frozen=True)
@@ -18,6 +19,8 @@ class ColumnDefinition:
     dimension: str  # kind of unit, see unit_catalog.py
     synonyms: tuple[str, ...]  # names accepted in a file
     is_integer: bool = False
+    is_boolean: bool = False  # yes or no
+    is_unit_optional: bool = False  # without unit, it is the one that we store
     must_never_decrease: bool = False
     minimum_value: float | None = None  # in the unit that we store
 
@@ -27,7 +30,10 @@ class ColumnList:
     """The columns of one kind of file."""
 
     columns: tuple[ColumnDefinition, ...]
+    # From the answers of the experiment: one column of each group is needed.
+    get_required_groups: Callable[[dict], list[set[str]]] = lambda _answers: []
     ignored_names: tuple[str, ...] = ()  # names that we know, but do not use
+    ignored_reason: str = ""
 
     @cached_property
     def by_key(self) -> dict[str, ColumnDefinition]:

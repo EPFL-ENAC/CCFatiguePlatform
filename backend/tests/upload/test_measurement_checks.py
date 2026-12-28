@@ -3,6 +3,7 @@ import pytest
 from table_helpers import SPECIMEN_ID, build_table, make_values
 
 from ccfatigue.upload.checks.measurement_checks import run_measurement_checks
+from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 FATIGUE = make_values(experiment_type="FA", fa_experiment_type="tensile")
 QUASI_STATIC = make_values(experiment_type="QS", qs_experiment_type="tensile")
@@ -10,7 +11,9 @@ QUASI_STATIC = make_values(experiment_type="QS", qs_experiment_type="tensile")
 
 def check(text, experiment=None):
     table = build_table(text)[2]
-    return run_measurement_checks(table, experiment or {}, SPECIMEN_ID)
+    return run_measurement_checks(
+        table, experiment or {}, SPECIMEN_ID, MEASUREMENT_COLUMNS
+    )
 
 
 def make_column(header, cells):

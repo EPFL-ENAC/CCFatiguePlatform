@@ -27,19 +27,22 @@ class FormState {
    * @param requiredExperimentFields {Array.<String>}
    * @param visibleSpecimenFields {Array.<String>}
    * @param requiredSpecimenFields {Array.<String>}
+   * @param isAggregated {Boolean}
    */
   constructor(
     visibleExperimentFields,
     requiredExperimentFields,
     visibleSpecimenFields,
-    requiredSpecimenFields
+    requiredSpecimenFields,
+    isAggregated
   ) {
     FormState.initialize(
       this,
       visibleExperimentFields,
       requiredExperimentFields,
       visibleSpecimenFields,
-      requiredSpecimenFields
+      requiredSpecimenFields,
+      isAggregated
     );
   }
 
@@ -53,12 +56,14 @@ class FormState {
     visibleExperimentFields,
     requiredExperimentFields,
     visibleSpecimenFields,
-    requiredSpecimenFields
+    requiredSpecimenFields,
+    isAggregated
   ) {
     obj["visible_experiment_fields"] = visibleExperimentFields;
     obj["required_experiment_fields"] = requiredExperimentFields;
     obj["visible_specimen_fields"] = visibleSpecimenFields;
     obj["required_specimen_fields"] = requiredSpecimenFields;
+    obj["is_aggregated"] = isAggregated;
   }
 
   /**
@@ -96,6 +101,12 @@ class FormState {
           ["String"]
         );
       }
+      if (data.hasOwnProperty("is_aggregated")) {
+        obj["is_aggregated"] = ApiClient.convertToType(
+          data["is_aggregated"],
+          "Boolean"
+        );
+      }
     }
     return obj;
   }
@@ -120,5 +131,10 @@ FormState.prototype["visible_specimen_fields"] = undefined;
  * @member {Array.<String>} required_specimen_fields
  */
 FormState.prototype["required_specimen_fields"] = undefined;
+
+/**
+ * @member {Boolean} is_aggregated
+ */
+FormState.prototype["is_aggregated"] = undefined;
 
 export default FormState;

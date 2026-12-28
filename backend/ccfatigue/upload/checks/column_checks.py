@@ -18,7 +18,6 @@ from ccfatigue.upload.vocabulary.column_list import ColumnList
 from ccfatigue.upload.vocabulary.experiment_fields import get_raw_value
 from ccfatigue.upload.vocabulary.measurement_columns import (
     CONTROL_MODE_COLUMN,
-    get_required_column_groups,
 )
 from ccfatigue.upload.vocabulary.unit_catalog import (
     UNITS_BY_DIMENSION,
@@ -34,6 +33,7 @@ UNIT_WRONG_DIMENSION = "UNIT_WRONG_DIMENSION"
 COLUMN_DUPLICATE_CONCEPT = "COLUMN_DUPLICATE_CONCEPT"
 COLUMN_KNOWN_BUT_IGNORED = "COLUMN_KNOWN_BUT_IGNORED"
 UNIT_CONVERTED = "UNIT_CONVERTED"
+UNIT_ASSUMED = "UNIT_ASSUMED"
 REQUIRED_COLUMN_MISSING = "REQUIRED_COLUMN_MISSING"
 CONTROL_MODE_COLUMN_MISSING = "CONTROL_MODE_COLUMN_MISSING"
 
@@ -71,8 +71,7 @@ def _check_header(
         add(
             COLUMN_KNOWN_BUT_IGNORED,
             Severity.INFO,
-            f"{_describe(column)} is not used: this information is now in the form "
-            "of the specimen.",
+            f"{_describe(column)} is not used: {column_list.ignored_reason}.",
         )
     elif column.is_header_empty:
         if raw_table.cells[column.column_index].str.strip().ne("").any():
@@ -100,7 +99,16 @@ def _check_unit(checker: FileChecker, column: ResolvedColumn) -> None:
     unit = shorten(column.unit_text or "")
     if column.status == STATUS_RECOGNIZED:
         canonical = get_canonical_unit(dimension)
-        if column.unit != canonical:
+        if column.concept.is_unit_optional and column.unit_text is None:
+            checker.add_to_column(
+                column.column_index,
+                UNIT_ASSUMED,
+                Severity.INFO,
+                f"{label} has no unit in the file. We read it in {canonical.symbol}.",
+                suggestion="If it is wrong, choose the unit in the table of the "
+                "columns.",
+            )
+        elif column.unit != canonical:
             checker.add_to_column(
                 column.column_index,
                 UNIT_CONVERTED,
@@ -166,7 +174,7 @@ def _check_missing_columns(
         for column in columns
         if column.concept and column.status != STATUS_IGNORED
     }
-    groups = get_required_column_groups(experiment_answers)
+    groups = column_list.get_required_groups(experiment_answers)
     for group in groups:
         if not group & present:
             checker.add_to_file(
@@ -177,7 +185,11 @@ def _check_missing_columns(
             )
     control_mode = str(get_raw_value(experiment_answers, "control_mode"))
     controlled = CONTROL_MODE_COLUMN.get(control_mode)
-    if controlled and controlled not in present and {controlled} not in groups:
+    if (
+        controlled in column_list.by_key
+        and controlled not in present
+        and {controlled} not in groups
+    ):
         checker.add_to_file(
             CONTROL_MODE_COLUMN_MISSING,
             f"The control mode is '{control_mode}', but the file has no column "
@@ -187,13 +199,17 @@ def _check_missing_columns(
         )
 
 
-def check_file_attached(specimen_id: str, is_attached: bool) -> list[Finding]:
-    """Each specimen needs a data file."""
+def check_file_attached(
+    specimen_id: str, is_attached: bool, is_aggregated: bool = False
+) -> list[Finding]:
+    """Each specimen needs a data file, or all of them together."""
     checker = FileChecker(specimen_id)
     if not is_attached:
         checker.add_to_file(
             FILE_MISSING,
-            "This specimen has no data file.",
+            "There is no file of aggregated data."
+            if is_aggregated
+            else "This specimen has no data file.",
             "Add a csv or xlsx file. Each column needs a header 'Name [unit]'.",
         )
     return checker.findings

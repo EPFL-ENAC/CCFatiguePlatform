@@ -69,7 +69,7 @@
 </template>
 
 <script>
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 
 const NOT_USED = "not used";
 
@@ -80,10 +80,11 @@ export default {
   },
   computed: {
     ...mapState("upload", ["forms", "isChanging", "vocabulary"]),
+    ...mapGetters("upload", ["getMeanings"]),
     meanings() {
       return [
         { key: NOT_USED, label: "Not used" },
-        ...this.vocabulary.measurement_columns,
+        ...this.getMeanings(this.specimenId),
       ];
     },
     items() {

@@ -78,6 +78,12 @@ class SpecimenDraft {
           CellEdit,
         ]);
       }
+      if (data.hasOwnProperty("is_aggregated")) {
+        obj["is_aggregated"] = ApiClient.convertToType(
+          data["is_aggregated"],
+          "Boolean"
+        );
+      }
     }
     return obj;
   }
@@ -107,5 +113,11 @@ SpecimenDraft.prototype["column_overrides"] = undefined;
  * @member {Array.<module:model/CellEdit>} cell_edits
  */
 SpecimenDraft.prototype["cell_edits"] = undefined;
+
+/**
+ * @member {Boolean} is_aggregated
+ * @default false
+ */
+SpecimenDraft.prototype["is_aggregated"] = false;
 
 export default SpecimenDraft;

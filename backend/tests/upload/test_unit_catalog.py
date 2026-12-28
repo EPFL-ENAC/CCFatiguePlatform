@@ -27,7 +27,8 @@ def test_only_the_stored_unit_needs_no_conversion():
 @pytest.mark.parametrize(
     "text, dimension, symbol",
     [
-        ("MPa", None, "MPa"),
+        ("MPa", "pressure", "MPa"),
+        ("N/mm2", "stress", "MPa"),
         ("m", "length", "m"),
         (" k N ", None, "kN"),
         # Wrong capital letters
@@ -48,7 +49,14 @@ def test_find_unit(text, dimension, symbol):
 
 @pytest.mark.parametrize(
     "text, dimension",
-    [("furlong", None), ("mm", "force"), ("-", None), ("MIN", None), ("N", "text")],
+    [
+        ("furlong", None),
+        ("mm", "force"),
+        ("-", None),
+        ("MIN", None),
+        ("N", "text"),
+        ("MPa", None),
+    ],
 )
 def test_unknown_or_ambiguous_unit(text, dimension):
     assert find_unit(text, dimension) is None
@@ -56,7 +64,7 @@ def test_unknown_or_ambiguous_unit(text, dimension):
 
 def test_an_ambiguous_text_gives_every_possible_unit():
     dimensions = {unit.dimension for unit in find_matching_units("-")}
-    assert dimensions == {"strain", "count", "ratio"}
+    assert dimensions == {"strain", "count", "ratio", "no_unit"}
 
 
 @pytest.mark.parametrize(
@@ -70,6 +78,8 @@ def test_an_ambiguous_text_gives_every_possible_unit():
         (5, "%", "ratio", 0.05),
         (2, "h", "duration_minutes", 120),
         (1, "MPa", "pressure", 10),
+        (1, "MPa", "stress", 1),
+        (1, "ksi", "stress", 6.894757),
         (1, "in", "length", 25.4),
         (60, "N/min", "force_rate", 0.001),
         (1, "%/s", "strain_rate", 0.6),

@@ -70,9 +70,18 @@ UNITS: tuple[UnitDefinition, ...] = (
     UnitDefinition("Pa", "pressure", 1e-5),
     UnitDefinition("psi", "pressure", 0.0689476),
     UnitDefinition("atm", "pressure", 1.01325),
+    # Stress, stored in megapascals
+    UnitDefinition("MPa", "stress", 1.0, aliases=("N/mm²", "N/mm2")),
+    UnitDefinition("GPa", "stress", 1000.0),
+    UnitDefinition("kPa", "stress", 0.001),
+    UnitDefinition("Pa", "stress", 1e-6),
+    UnitDefinition("ksi", "stress", 6.894757),
+    UnitDefinition("psi", "stress", 0.006894757),
     # Frequency, stored in hertz
     UnitDefinition("Hz", "frequency", 1.0),
     UnitDefinition("kHz", "frequency", 1000.0),
+    # Values that never have a unit
+    UnitDefinition("-", "no_unit", 1.0, aliases=("", "1")),
     # Ratios (fiber volume ratio), stored between 0 and 1
     UnitDefinition("-", "ratio", 1.0, aliases=("", "1")),
     UnitDefinition("%", "ratio", 0.01),

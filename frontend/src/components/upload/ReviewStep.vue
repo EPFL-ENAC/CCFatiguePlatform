@@ -106,14 +106,8 @@ export default {
     };
   },
   computed: {
-    ...mapState("upload", [
-      "forms",
-      "formState",
-      "isChanging",
-      "specimens",
-      "vocabulary",
-    ]),
-    ...mapGetters("upload", ["getFindings"]),
+    ...mapState("upload", ["forms", "formState", "isChanging", "vocabulary"]),
+    ...mapGetters("upload", ["getFindings", "isAggregated", "sentSpecimens"]),
     items() {
       return [
         {
@@ -123,12 +117,15 @@ export default {
           visibleKeys: this.formState.visible_experiment_fields,
           warnings: this.getWarnings("experiment"),
         },
-        ...this.specimens.map((specimen, index) => ({
+        ...this.sentSpecimens.map((specimen, index) => ({
           formRef: specimen.id,
-          title: `Specimen ${index + 1}: ${
-            this.forms[specimen.id].form.values.specimen_name
-          }`,
-          fields: this.vocabulary.specimen_fields,
+          title: this.isAggregated
+            ? "Aggregated data"
+            : `Specimen ${index + 1}: ${
+                this.forms[specimen.id].form.values.specimen_name
+              }`,
+          // Aggregated data have no form.
+          fields: this.isAggregated ? [] : this.vocabulary.specimen_fields,
           visibleKeys: this.formState.visible_specimen_fields,
           warnings: this.getWarnings(specimen.id),
           specimen,

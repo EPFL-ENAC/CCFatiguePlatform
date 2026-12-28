@@ -23,6 +23,7 @@ from ccfatigue.upload.vocabulary.experiment_fields import (
     EXPERIMENT_FIELDS,
     get_required_experiment_field_keys,
     get_visible_experiment_field_keys,
+    is_aggregated,
 )
 
 DATE_INVALID = "DATE_INVALID"
@@ -31,6 +32,7 @@ RATE_OR_FREQUENCY_REQUIRED = "RATE_OR_FREQUENCY_REQUIRED"
 FIBER_VOLUME_RATIO_OUT_OF_RANGE = "FIBER_VOLUME_RATIO_OUT_OF_RANGE"
 R_RATIO_INVALID = "R_RATIO_INVALID"
 R_RATIO_VS_TEST_TYPE = "R_RATIO_VS_TEST_TYPE"
+AGGREGATED_LOADING_TYPE = "AGGREGATED_LOADING_TYPE"
 AREA_DENSITY_INVALID = "AREA_DENSITY_INVALID"
 STACKING_SEQUENCE_UNREADABLE = "STACKING_SEQUENCE_UNREADABLE"
 DOI_FORMAT = "DOI_FORMAT"
@@ -96,6 +98,15 @@ def _check_fiber_volume_ratio(form: FormChecker) -> None:
         )
 
 
+def get_usual_r_ratio(test_type: str | None, r_ratio: float) -> str | None:
+    """Return the usual R ratios of a test, or None if this one is usual."""
+    if test_type == "tensile" and not 0 <= r_ratio < 1:
+        return "0 ≤ R < 1"
+    if test_type == "compressive" and not r_ratio > 1:
+        return "R > 1"
+    return None
+
+
 def _check_r_ratio(form: FormChecker) -> None:
     """The R ratio is the minimum load divided by the maximum load."""
     key = "fatigue_r_ratio"
@@ -108,11 +119,8 @@ def _check_r_ratio(form: FormChecker) -> None:
             key, R_RATIO_INVALID, "An R ratio of 1 means that the load never changes."
         )
         return
-    if test_type == "tensile" and not 0 <= r_ratio < 1:
-        expected = "0 ≤ R < 1"
-    elif test_type == "compressive" and not r_ratio > 1:
-        expected = "R > 1"
-    else:
+    expected = get_usual_r_ratio(test_type, r_ratio)
+    if expected is None:
         return
     form.add_warning(
         key,
@@ -121,6 +129,19 @@ def _check_r_ratio(form: FormChecker) -> None:
         f"(expected {expected}).",
         "Check the R ratio and the fatigue test type.",
     )
+
+
+def _check_loading_of_aggregated_data(form: FormChecker) -> None:
+    """One maximum stress describes a whole test only if it never changes."""
+    key = "fatigue_loading_type_flt"
+    if is_aggregated(form.answers) and form.get_raw(key) not in (None, "CA"):
+        form.add_warning(
+            key,
+            AGGREGATED_LOADING_TYPE,
+            "Aggregated data have one maximum stress for each specimen, so the "
+            "amplitude is usually constant.",
+            "Check the fatigue loading type.",
+        )
 
 
 def _check_area_density(form: FormChecker) -> None:
@@ -214,6 +235,7 @@ def run_experiment_checks(answers: dict, today: date | None = None) -> list[Find
     form.check_usual_maximum(FREQUENCY_PLAUSIBLE_MAX_HZ, "fatigue_frequency")
     _check_fiber_volume_ratio(form)
     _check_r_ratio(form)
+    _check_loading_of_aggregated_data(form)
     _check_area_density(form)
     _check_stacking_sequence(form)
     _check_doi(form)

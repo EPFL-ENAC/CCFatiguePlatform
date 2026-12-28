@@ -44,6 +44,7 @@ class FormState(BaseModel):
     required_experiment_fields: list[str]
     visible_specimen_fields: list[str]
     required_specimen_fields: list[str]
+    is_aggregated: bool  # one file for all the specimens, instead of their forms
 
 
 class ComparisonFeedback(BaseModel):

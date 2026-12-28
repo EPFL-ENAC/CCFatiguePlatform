@@ -42,7 +42,7 @@ class ColumnSummary(BaseModel):
 
     column_index: int
     raw_header: str
-    concept_key: str | None  # key of the column, see measurement_columns.py
+    concept_key: str | None  # key of the column, see ColumnList
     unit_symbol: str | None
     canonical_unit_symbol: str | None  # the unit that we store
     status: Literal[

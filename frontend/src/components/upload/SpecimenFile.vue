@@ -1,5 +1,5 @@
 <!--
-  The data file of one specimen. It is sent to the backend as soon as it is chosen,
+  The data file of one specimen, or the file of aggregated data. It is sent to the backend as soon as it is chosen,
   and the backend answers with what it understood.
 -->
 <template>
@@ -24,8 +24,17 @@
       />
     </div>
     <div class="text-caption text--secondary mt-1">
-      The measurements of this specimen ({{ extensions.join(", ") }}). The first
-      row has the name and the unit of each column, for example Load [kN].
+      <template v-if="isAggregated">
+        One row for each specimen ({{ extensions.join(", ") }}), with the R
+        ratio, the maximum stress and the number of cycles to failure. The first
+        row has the names, for example R, Maximum stress [MPa], N. If some
+        specimens did not break, add a column Run-out with yes or no.
+      </template>
+      <template v-else>
+        The measurements of this specimen ({{ extensions.join(", ") }}). The
+        first row has the name and the unit of each column, for example Load
+        [kN].
+      </template>
     </div>
     <v-alert v-if="summary" :type="summary.type" class="mt-2" dense text>
       {{ summary.text }}
@@ -45,7 +54,7 @@
 <script>
 import DataDialog from "@/components/upload/DataDialog.vue";
 import FindingAlerts from "@/components/upload/FindingAlerts.vue";
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 
 export default {
   name: "SpecimenFile",
@@ -58,6 +67,7 @@ export default {
   },
   computed: {
     ...mapState("upload", ["forms", "isChanging", "vocabulary"]),
+    ...mapGetters("upload", ["isAggregated"]),
     extensions() {
       return this.vocabulary.file_extensions;
     },

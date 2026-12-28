@@ -7,7 +7,15 @@ applied each time that we read it.
 from datetime import datetime, timezone
 from enum import Enum
 
-from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, StrictStr
+from pydantic import (
+    BaseModel,
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    StrictStr,
+    validator,
+)
 
 
 def utc_now() -> datetime:
@@ -37,7 +45,7 @@ class FieldValue(BaseModel):
 class ColumnOverride(BaseModel):
     """What the user corrected for one column. None keeps what we understood."""
 
-    concept_key: str | None = None  # see measurement_columns.py
+    concept_key: str | None = None  # see ColumnList
     unit: str | None = None
     is_ignored: bool = False
 
@@ -68,6 +76,7 @@ class SpecimenDraft(BaseModel):
     data_file: DataFileInfo | None = None
     column_overrides: dict[int, ColumnOverride] = Field(default_factory=dict)
     cell_edits: list[CellEdit] = Field(default_factory=list)
+    is_aggregated: bool = False  # one file for all the specimens, and no form
 
 
 class DraftStatus(str, Enum):
@@ -84,4 +93,11 @@ class Draft(BaseModel):
     status: DraftStatus = DraftStatus.EDITING
     created_at: datetime = Field(default_factory=utc_now)
     experiment_values: dict[str, FieldValue] = Field(default_factory=dict)
+    # Both stay when the user changes the kind of data. Only one of them is used.
     specimens: list[SpecimenDraft] = Field(default_factory=list)
+    aggregated_file: SpecimenDraft | None = None
+
+    @validator("aggregated_file", always=True)
+    def always_have_an_aggregated_file(cls, file, values) -> SpecimenDraft:
+        """Its id is the one of the draft, so it never changes."""
+        return file or SpecimenDraft(specimen_id=values["draft_id"], is_aggregated=True)

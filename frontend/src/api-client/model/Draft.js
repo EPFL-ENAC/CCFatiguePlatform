@@ -72,6 +72,11 @@ class Draft {
           SpecimenDraft,
         ]);
       }
+      if (data.hasOwnProperty("aggregated_file")) {
+        obj["aggregated_file"] = SpecimenDraft.constructFromObject(
+          data["aggregated_file"]
+        );
+      }
     }
     return obj;
   }
@@ -101,5 +106,10 @@ Draft.prototype["experiment_values"] = undefined;
  * @member {Array.<module:model/SpecimenDraft>} specimens
  */
 Draft.prototype["specimens"] = undefined;
+
+/**
+ * @member {module:model/SpecimenDraft} aggregated_file
+ */
+Draft.prototype["aggregated_file"] = undefined;
 
 export default Draft;

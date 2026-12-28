@@ -78,7 +78,7 @@
 
 <script>
 import FindingAlerts from "@/components/upload/FindingAlerts.vue";
-import { mapState } from "vuex";
+import { mapGetters, mapState } from "vuex";
 
 // Number of rows shown above and below the wrong cell.
 const ROWS_AROUND = 5;
@@ -98,9 +98,11 @@ export default {
     };
   },
   computed: {
-    ...mapState("upload", ["forms", "isChanging", "specimens"]),
+    ...mapState("upload", ["forms", "isChanging"]),
+    ...mapGetters("upload", ["sentSpecimens"]),
     edits() {
-      return this.specimens.find(({ id }) => id === this.specimenId).cellEdits;
+      return this.sentSpecimens.find(({ id }) => id === this.specimenId)
+        .cellEdits;
     },
     // The wrong cells in the order of the file. One cell can have several problems.
     cells() {
