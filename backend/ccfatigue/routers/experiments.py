@@ -78,7 +78,7 @@ async def get_sn_points(
     experiment_id: int = Path(...),
 ):
     """
-    Get all the points of an experiment with aggregated data
+    Get all the points of an experiment with aggregated fatigue data
     """
     points = await session.scalars(
         select(Test)
@@ -86,6 +86,8 @@ async def get_sn_points(
         .where(Experiment.id == experiment_id)
         .where(Experiment.id.in_(PUBLISHED_EXPERIMENT_IDS))
         .where(Experiment.data_level == "aggregated")
+        # The other types have no S-N graph.
+        .where(Experiment.experiment_type == "FA")
         .order_by(Test.sequential_number)
     )
     return points.all()

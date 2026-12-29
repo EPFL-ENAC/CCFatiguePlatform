@@ -1,5 +1,5 @@
 <!--
-  The S-N graph and the table of aggregated data: one point for each specimen.
+  The S-N graph and the table of aggregated fatigue data: one point for each specimen.
 
   All the points are loaded at once, because the graph must show the whole experiment.
 -->

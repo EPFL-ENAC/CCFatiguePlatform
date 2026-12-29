@@ -93,6 +93,11 @@ class TestModel(OrmModel):
     run_out: Optional[bool]
     stress_ratio: Optional[float]
     maximum_stress: Optional[float]
+    strength: Optional[float]
+    failure_strain: Optional[float]
+    young_modulus: Optional[float]
+    poisson_ratio: Optional[float]
+    toughness: Optional[float]
     length: Optional[float]
     width: Optional[float]
     t: Optional[float]  
@@ -106,7 +111,7 @@ class TestModel(OrmModel):
 
 
 class SnPointModel(OrmModel):
-    """One specimen of aggregated data: a point of the S-N graph."""
+    """One specimen of aggregated fatigue data: a point of the S-N graph."""
 
     id: int
     sequential_number: Optional[int]

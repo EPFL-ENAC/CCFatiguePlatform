@@ -95,9 +95,16 @@ class Test(Base):
     maximum_load = Column(Float)
     run_out = Column(Boolean)
 
-    # Only for aggregated data. The stress is in MPa.
+    # Only for aggregated fatigue data. The stress is in MPa.
     stress_ratio = Column(Float)
     maximum_stress = Column(Float)
+
+    # Only for aggregated quasi-static data: given by the uploader, not calculated.
+    strength = Column(Float)  # MPa
+    failure_strain = Column(Float)  # ratio: 0.01 is 1 %
+    young_modulus = Column(Float)  # GPa
+    poisson_ratio = Column(Float)
+    toughness = Column(Float)  # MPa, area under the stress-strain curve
 
     length = Column(Float)
     width = Column(Float)

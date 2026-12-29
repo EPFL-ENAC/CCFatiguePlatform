@@ -98,6 +98,30 @@ class TestModel {
           "Number"
         );
       }
+      if (data.hasOwnProperty("strength")) {
+        obj["strength"] = ApiClient.convertToType(data["strength"], "Number");
+      }
+      if (data.hasOwnProperty("failure_strain")) {
+        obj["failure_strain"] = ApiClient.convertToType(
+          data["failure_strain"],
+          "Number"
+        );
+      }
+      if (data.hasOwnProperty("young_modulus")) {
+        obj["young_modulus"] = ApiClient.convertToType(
+          data["young_modulus"],
+          "Number"
+        );
+      }
+      if (data.hasOwnProperty("poisson_ratio")) {
+        obj["poisson_ratio"] = ApiClient.convertToType(
+          data["poisson_ratio"],
+          "Number"
+        );
+      }
+      if (data.hasOwnProperty("toughness")) {
+        obj["toughness"] = ApiClient.convertToType(data["toughness"], "Number");
+      }
       if (data.hasOwnProperty("length")) {
         obj["length"] = ApiClient.convertToType(data["length"], "Number");
       }
@@ -186,6 +210,31 @@ TestModel.prototype["stress_ratio"] = undefined;
  * @member {Number} maximum_stress
  */
 TestModel.prototype["maximum_stress"] = undefined;
+
+/**
+ * @member {Number} strength
+ */
+TestModel.prototype["strength"] = undefined;
+
+/**
+ * @member {Number} failure_strain
+ */
+TestModel.prototype["failure_strain"] = undefined;
+
+/**
+ * @member {Number} young_modulus
+ */
+TestModel.prototype["young_modulus"] = undefined;
+
+/**
+ * @member {Number} poisson_ratio
+ */
+TestModel.prototype["poisson_ratio"] = undefined;
+
+/**
+ * @member {Number} toughness
+ */
+TestModel.prototype["toughness"] = undefined;
 
 /**
  * @member {Number} length

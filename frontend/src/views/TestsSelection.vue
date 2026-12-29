@@ -2,7 +2,7 @@
   <v-container>
     <v-card elevation="0">
       <experiment-specifications :experiment="experiment.experiment" />
-      <aggregated-data v-if="isAggregated" :points="experiment.snPoints" />
+      <aggregated-data v-if="hasSnGraph" :points="experiment.snPoints" />
       <v-row v-if="!isAggregated" justify="center" class="mt-4 mb-5">
         <v-col
           v-if="experiment?.experiment?.experiment_type === 'FA'"
@@ -51,7 +51,7 @@
         </v-col>
       </v-row>
       <v-data-table
-        v-if="!isAggregated"
+        v-if="!hasSnGraph"
         v-model="testsSelected"
         :headers="headers"
         :items="numberedTests"
@@ -63,6 +63,12 @@
         @update:options="onOptionsChange"
         @click:row="rowClick"
       >
+        <template
+          v-for="{ value: key } in quasiStaticHeaders"
+          #[`item.${key}`]="{ value }"
+        >
+          {{ value ?? "-" }}
+        </template>
         <template #no-data>No test for this experiment</template>
       </v-data-table>
 
@@ -91,6 +97,15 @@ import ExperimentSpecifications from "@/components/ExperimentSpecifications.vue"
 import { formatTick } from "@/utils/formatters";
 import { mapState } from "vuex";
 
+// The values of aggregated quasi-static data. Each specimen has at least one.
+const QUASI_STATIC_HEADERS = [
+  { text: "Strength [MPa]", value: "strength" },
+  { text: "Failure Strain [%]", value: "failure_strain" },
+  { text: "Young's Modulus [GPa]", value: "young_modulus" },
+  { text: "Poisson's Ratio", value: "poisson_ratio" },
+  { text: "Toughness [MPa]", value: "toughness" },
+];
+
 export default {
   name: "TestsSelection",
   components: {
@@ -111,6 +126,7 @@ export default {
         itemsPerPage: 10,
       },
       xAxisMode: "normal",
+      quasiStaticHeaders: QUASI_STATIC_HEADERS,
     };
   },
   computed: {
@@ -119,6 +135,12 @@ export default {
     }),
     isAggregated() {
       return this.experiment.experiment?.data_level === "aggregated";
+    },
+    // Aggregated fatigue data have their own graph and table.
+    hasSnGraph() {
+      return (
+        this.isAggregated && this.experiment.experiment.experiment_type === "FA"
+      );
     },
     numberedTests() {
       const mapped = this.experiment.tests.map((test) => {
@@ -130,6 +152,7 @@ export default {
         return {
           ...test,
           specimen_number: test.sequential_number,
+          failure_strain: toPercent(test.failure_strain),
           maximum_stress:
             calculatedStress !== null
               ? parseFloat(calculatedStress.toFixed(2))
@@ -143,6 +166,11 @@ export default {
       return mapped;
     },
     headers() {
+      if (this.isAggregated)
+        return [
+          { text: "Specimen Number", value: "specimen_number" },
+          ...this.quasiStaticHeaders,
+        ];
       const baseHeaders = [
         { text: "Specimen Number", value: "specimen_number" },
         { text: "Specimen Name", value: "specimen_name" },
@@ -289,6 +317,8 @@ export default {
   },
   methods: {
     rowClick(_item, row) {
+      // Aggregated data have no dashboard to open.
+      if (this.isAggregated) return;
       row.select(!row.isSelected);
     },
     goBack() {
@@ -410,6 +440,11 @@ export default {
     },
   },
 };
+
+// Without the rounding, 0.07 would become 7.000000000000001 %.
+function toPercent(ratio) {
+  return ratio == null ? null : parseFloat((ratio * 100).toPrecision(10));
+}
 </script>
 
 <style scoped lang="scss">

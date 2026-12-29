@@ -10,17 +10,32 @@ from ccfatigue.models.database import Experiment, Submission, Test, TestResult
 POINTS = [(0.1, 300.5, 1200, False), (-1, 100.0, 10_000_000, True)]
 
 
+# Strength, failure strain, modulus, Poisson's ratio and toughness of each specimen.
+QUASI_STATIC_NAMES = (
+    "strength",
+    "failure_strain",
+    "young_modulus",
+    "poisson_ratio",
+    "toughness",
+)
+QUASI_STATIC_VALUES = [
+    (812.5, 0.021, 38.2, 0.28, 8.5),
+    (None, None, 37.9, None, None),
+]
+
+
 @pytest.fixture
 def add(session):
     """Give a function that adds an aggregated experiment, and returns its id."""
 
-    def add(status):
+    def add(status, experiment_type="FA", tests=None):
         experiment = Experiment(
             researcher="Ada",
-            experiment_type="FA",
+            experiment_type=experiment_type,
             data_level="aggregated",
             # The last one first: the routes must put them in order.
-            tests=[
+            tests=tests
+            or [
                 Test(
                     sequential_number=number,
                     stress_ratio=ratio,
@@ -51,6 +66,30 @@ def test_the_points_are_public_after_the_approval(add, get):
     assert [tuple(point[name] for name in names) for point in points] == POINTS
     assert get(f"/experiments/{hidden}/sn-points") == (200, [])
     assert get("/experiments")[1]["items"][0]["data_level"] == "aggregated"
+
+
+def test_quasi_static_values(add, get, call):
+    """A missing value stays empty. There is no S-N graph."""
+
+    def add_values(status):
+        tests = [
+            Test(sequential_number=number, **dict(zip(QUASI_STATIC_NAMES, values)))
+            for number, values in enumerate(QUASI_STATIC_VALUES, start=1)
+        ]
+        return add(status, "QS", tests)
+
+    def read(tests):
+        return [tuple(test[name] for name in QUASI_STATIC_NAMES) for test in tests]
+
+    shown, hidden = add_values("approved"), add_values("waiting for approval")
+    assert read(get("/tests", f"experiment_id={shown}")[1]["items"]) == (
+        QUASI_STATIC_VALUES
+    )
+    assert get("/tests", f"experiment_id={hidden}")[1]["items"] == []
+    assert get(f"/experiments/{shown}/sn-points") == (200, [])
+    # The admin sees them before the approval.
+    submission = call("GET", "/admin/submissions/2")[1]
+    assert read(submission["tests"]) == QUASI_STATIC_VALUES
 
 
 def test_measurements_have_no_points(session, get):

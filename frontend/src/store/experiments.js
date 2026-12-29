@@ -19,7 +19,7 @@ export default {
       experimentId: null, // id of experiment
       experiment: {}, // the experiment itself
       tests: [], // list of tests fetched from API for that experiment
-      snPoints: null, // all the points of aggregated data. null: not loaded yet
+      snPoints: null, // all the points of aggregated fatigue data. null: not loaded yet
       pagination: {
         page: 1, // page number of current fetched tests. Overwrirten by UI
         size: 0, // max number of fetched tests returned per request. Overwrirten by UI
@@ -155,7 +155,12 @@ export default {
         .then(
           (data) => {
             commit("storeOneExperiment", data);
-            if (data.items[0]?.data_level === "aggregated")
+            const [experiment] = data.items;
+            // The other types have no S-N graph.
+            if (
+              experiment?.data_level === "aggregated" &&
+              experiment.experiment_type === "FA"
+            )
               dispatch("fetchSnPoints", payload.experimentId);
           },
           // eslint-disable-next-line no-console
