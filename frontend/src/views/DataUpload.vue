@@ -10,6 +10,16 @@
         <h1 class="text-h6 text--primary mr-4">Data upload</h1>
         <v-spacer />
         <span class="text-caption">{{ saveText }}</span>
+        <v-btn
+          v-if="isReady && !isIntroOpen && !isOpenElsewhere && !receipt"
+          class="ml-4"
+          color="primary"
+          small
+          text
+          @click="isIntroOpen = true"
+        >
+          Instructions
+        </v-btn>
       </v-card-text>
     </v-card>
 
@@ -31,6 +41,11 @@
       </p>
       <v-btn small depressed @click="reload">Start a new upload</v-btn>
     </v-alert>
+    <upload-intro
+      v-else-if="isIntroOpen"
+      :has-upload="isReady"
+      @start="closeIntro"
+    />
     <v-alert v-else-if="startError" type="error" text>
       {{ startError }}
       <v-btn class="ml-2" small depressed @click="start">Try again</v-btn>
@@ -75,9 +90,12 @@
 
         <v-stepper-items>
           <v-stepper-content :step="1">
-            <p class="text-body-2">
-              Tell us about the experiment. The fields marked * are required.
-            </p>
+            <div class="d-flex justify-end mb-2">
+              <clear-form-button
+                form-ref="experiment"
+                target="the experiment form"
+              />
+            </div>
             <upload-form
               ref="experimentForm"
               form-ref="experiment"
@@ -85,12 +103,7 @@
               :visible-keys="formState.visible_experiment_fields"
               :required-keys="formState.required_experiment_fields"
             />
-            <div class="d-flex mt-4">
-              <clear-form-button
-                form-ref="experiment"
-                target="the experiment form"
-              />
-              <v-spacer />
+            <div class="d-flex justify-end mt-4">
               <v-btn color="primary" depressed @click="goToStep(2)">
                 Next: {{ isAggregated ? "data file" : "specimens" }}
                 <v-icon right>mdi-chevron-right</v-icon>
@@ -124,17 +137,18 @@
                 <!-- The key gives a new form to each specimen, with its sections open. -->
                 <div v-else :key="selected.id">
                   <specimen-file ref="specimenFile" :specimen="selected" />
+                  <div class="d-flex justify-end my-2">
+                    <clear-form-button
+                      :form-ref="selected.id"
+                      target="the form of this specimen"
+                    />
+                  </div>
                   <upload-form
                     ref="specimenForm"
                     :form-ref="selected.id"
                     :fields="vocabulary.specimen_fields"
                     :visible-keys="formState.visible_specimen_fields"
                     :required-keys="formState.required_specimen_fields"
-                  />
-                  <clear-form-button
-                    class="mt-4"
-                    :form-ref="selected.id"
-                    target="the form of this specimen"
                   />
                 </div>
               </v-col>
@@ -168,6 +182,8 @@ import ReviewStep from "@/components/upload/ReviewStep.vue";
 import SpecimenFile from "@/components/upload/SpecimenFile.vue";
 import SpecimenList from "@/components/upload/SpecimenList.vue";
 import UploadForm from "@/components/upload/UploadForm.vue";
+import UploadIntro from "@/components/upload/UploadIntro.vue";
+import { hasDraft } from "@/store/upload";
 import { mapActions, mapGetters, mapMutations, mapState } from "vuex";
 
 export default {
@@ -175,12 +191,13 @@ export default {
   components: {
     ClearFormButton,
     UploadForm,
+    UploadIntro,
     ReviewStep,
     SpecimenFile,
     SpecimenList,
   },
   data() {
-    return { step: 1 };
+    return { step: 1, isIntroOpen: false };
   },
   computed: {
     ...mapState("upload", [
@@ -222,22 +239,29 @@ export default {
       if (this.saveCount > 0 || this.isChanging) return "Saving...";
       if (!this.isReady || this.isOpenElsewhere || this.receipt) return "";
       if (this.saveError) return "";
-      return "Saved. You can continue later in this browser, within 30 days.";
+      return "Saved";
     },
   },
   created() {
-    this.start();
+    // Only a new user sees the start page. The draft is created after it.
+    if (this.isReady || hasDraft()) this.start();
+    else this.isIntroOpen = true;
   },
   methods: {
     ...mapActions("upload", ["saveAllForms", "start"]),
     ...mapMutations("upload", ["selectSpecimen", "showAllMessages"]),
+    closeIntro() {
+      this.isIntroOpen = false;
+      this.start();
+      window.scrollTo({ top: 0 });
+    },
     // Reads the latest answers again, and stops the other tab. After a submission, there
     // is no draft any more: this starts a new one.
     reload() {
       window.location.reload();
     },
     describeErrors(count) {
-      return count === 0 ? "Complete" : `${count} to fix`;
+      return count === 0 ? "Complete" : `${count} remaining`;
     },
     // The user can always go back, but a step must be correct before the next one.
     async goToStep(step) {

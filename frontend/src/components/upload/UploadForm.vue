@@ -14,11 +14,11 @@
           <v-chip
             v-if="section.errorCount > 0"
             class="flex-grow-0 mr-2"
-            color="error"
+            :color="section.hasShownError ? 'error' : undefined"
             x-small
             label
           >
-            {{ section.errorCount }} to fix
+            {{ section.errorCount }} remaining
           </v-chip>
           <v-chip
             v-else-if="section.hasRequired"
@@ -134,6 +134,12 @@ export default {
           fields,
           firstToFix: toFix[0]?.key,
           errorCount: toFix.length,
+          // The label is red only when a message of the section is red too.
+          hasShownError: toFix.some(({ key }) =>
+            this.getShownFindings(key).some(
+              ({ severity }) => severity === "error"
+            )
+          ),
           hasRequired: fields.some(({ key }) =>
             this.requiredKeys.includes(key)
           ),

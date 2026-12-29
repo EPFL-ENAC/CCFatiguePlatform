@@ -48,6 +48,9 @@ const toSpecimen = (specimen) => ({
   cellEdits: specimen.cell_edits,
 });
 
+// Tells if the user already started an upload in this browser.
+export const hasDraft = () => localStorage.getItem(DRAFT_ID_KEY) !== null;
+
 // Returns the draft of the last visit, or a new one.
 async function openDraft(api) {
   const draftId = localStorage.getItem(DRAFT_ID_KEY);
@@ -502,6 +505,8 @@ export default {
     submitDraft({ state, commit, dispatch }) {
       return dispatch("tryAction", async (api) => {
         commit("setReceipt", await api.submitDraft(state.draftId));
+        // The next upload starts from the beginning, with the start page.
+        localStorage.removeItem(DRAFT_ID_KEY);
       });
     },
 
