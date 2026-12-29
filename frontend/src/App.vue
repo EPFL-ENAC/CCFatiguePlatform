@@ -1,18 +1,17 @@
 <template>
   <v-app>
     <v-app-bar app class="custom-app-bar text-white" dense color="secondary">
-      <v-img
-        src="/img/GR_MecLogo.png"
-        max-height="60"
-        max-width="200"
-        contain
-        class="ml-2 mr-6"
-      ></v-img>
-      <v-tabs align-with-title fixed-tabs>
-        <v-tab :to="{ name: 'Home' }" exact class="text-white">
-          <v-icon>mdi-home</v-icon>
-        </v-tab>
-
+      <!-- The logo replaces a home button. -->
+      <router-link :to="{ name: 'Home' }" class="home-link ml-2 mr-6">
+        <v-img
+          src="/img/GR_MecLogo.png"
+          alt="GR-MeC, back to the home page"
+          max-height="60"
+          contain
+        ></v-img>
+      </router-link>
+      <!-- Optional: the home page has no tab, so no tab is selected there. -->
+      <v-tabs v-model="activeTab" align-with-title fixed-tabs optional>
         <v-tab :to="{ name: 'MaterialDatabase' }">
           <v-menu offset-y open-on-hover>
             <template #activator="{ on }">
@@ -80,6 +79,15 @@ export default {
   components: {
     DisclaimerComponent,
   },
+  data() {
+    return { activeTab: undefined };
+  },
+  watch: {
+    // Vuetify keeps the last tab selected on a page without a tab.
+    $route(route) {
+      if (route.name === "Home") this.activeTab = undefined;
+    },
+  },
 };
 </script>
 
@@ -89,6 +97,10 @@ export default {
 .custom-app-bar,
 .custom-app-bar * {
   color: white !important;
+}
+.home-link {
+  flex: none;
+  width: 200px;
 }
 .v-btn .v-btn__content,
 .v-tab,
