@@ -11,7 +11,8 @@
         ></v-img>
       </router-link>
       <!-- Optional: the home page has no tab, so no tab is selected there. -->
-      <v-tabs v-model="activeTab" align-with-title fixed-tabs optional>
+      <!-- Hidden and not removed in a small window, to keep the selected tab. -->
+      <v-tabs v-model="activeTab" class="d-none d-md-block" optional>
         <v-tab :to="{ name: 'MaterialDatabase' }">
           <v-menu offset-y open-on-hover>
             <template #activator="{ on }">
@@ -57,6 +58,28 @@
           <v-icon>mdi-information</v-icon>
         </v-tab>
       </v-tabs>
+
+      <!-- In a small window, the tabs do not fit: a button opens a list. -->
+      <v-spacer class="d-md-none"></v-spacer>
+      <v-menu offset-y left>
+        <template #activator="{ on, attrs }">
+          <v-app-bar-nav-icon
+            class="d-md-none"
+            aria-label="Menu"
+            v-bind="attrs"
+            v-on="on"
+          ></v-app-bar-nav-icon>
+        </template>
+        <v-list class="d-md-none" color="secondary" dark>
+          <v-list-item
+            v-for="{ title, name } in menuPages"
+            :key="name"
+            :to="{ name }"
+          >
+            <v-list-item-title>{{ title }}</v-list-item-title>
+          </v-list-item>
+        </v-list>
+      </v-menu>
     </v-app-bar>
 
     <v-main>
@@ -80,7 +103,15 @@ export default {
     DisclaimerComponent,
   },
   data() {
-    return { activeTab: undefined };
+    return {
+      activeTab: undefined,
+      menuPages: [
+        { title: "Search database", name: "SearchDatabase" },
+        { title: "Data upload", name: "DataUpload" },
+        { title: "CCfatigue analysis", name: "CCFatigueAnalysis" },
+        { title: "About", name: "About" },
+      ],
+    };
   },
   watch: {
     // Vuetify keeps the last tab selected on a page without a tab.
