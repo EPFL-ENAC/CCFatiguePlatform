@@ -4,7 +4,12 @@
       <experiment-specifications :experiment="experiment.experiment" />
       <aggregated-data v-if="isAggregated" :points="experiment.snPoints" />
       <v-row v-if="!isAggregated" justify="center" class="mt-4 mb-5">
-        <v-col v-if="experiment?.experiment?.experiment_type === 'FA'" cols="5">
+        <v-col
+          v-if="experiment?.experiment?.experiment_type === 'FA'"
+          cols="12"
+          md="8"
+          lg="5"
+        >
           <v-card>
             <v-card-title>
               <v-row align="center" class="w-100">

@@ -3,7 +3,7 @@
     <v-card flat>
       <v-card-title>Search Experiments Database</v-card-title>
       <v-row>
-        <v-col>
+        <v-col cols="12" lg="4" class="filters">
           <v-card flat>
             <v-card-title>Experiment type</v-card-title>
             <v-card-text>
@@ -105,7 +105,7 @@
             </v-card-text>
           </v-card>
         </v-col>
-        <v-col cols="8">
+        <v-col cols="12" lg="8">
           <v-data-table
             v-model="experimentSelected"
             :headers="headers"
@@ -303,6 +303,13 @@ export default {
 </script>
 
 <style scoped lang="scss">
+// Above the table, the filters are on two columns to take less height.
+@media (min-width: 600px) and (max-width: 1263px) {
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
 :deep(.v-data-table__selected) {
   background-color: #bbdefb !important;
 }

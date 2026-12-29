@@ -29,11 +29,7 @@
         src="/img/epfl-logo.svg"
         alt="Logo EPFL, École polytechnique fédérale de Lausanne"
       />
-      <img
-        src="/img/GR_MecLogo.png"
-        alt="Logo GR-Mec"
-        class="ml-6 grmec-logo"
-      />
+      <img src="/img/GR_MecLogo.png" alt="Logo GR-Mec" class="grmec-logo" />
     </div>
   </v-container>
 </template>
@@ -51,8 +47,9 @@ ul {
 
 .logo-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2rem;
+  gap: 1rem 3.5rem;
 }
 
 .logo-row img {

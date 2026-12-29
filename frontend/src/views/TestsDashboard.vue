@@ -16,9 +16,9 @@
     </v-row>
     <!-- Fatigue branch -->
     <v-row v-if="experimentType === 'FA' && !isFracture">
-      <v-col cols="10">
+      <v-col cols="12" lg="10">
         <v-row>
-          <v-col cols="6">
+          <v-col cols="12" md="6">
             <v-card :loading="loading">
               <v-card-title>
                 <v-row align="center" class="w-100">
@@ -64,7 +64,7 @@
               </v-card-text>
             </v-card>
           </v-col>
-          <v-col cols="6">
+          <v-col cols="12" md="6">
             <v-card :loading="loading">
               <v-card-title>
                 <v-row align="center" class="w-100">
@@ -110,7 +110,7 @@
               </v-card-text>
             </v-card>
           </v-col>
-          <v-col cols="6">
+          <v-col cols="12" md="6">
             <v-card :loading="loading">
               <v-card-title>
                 <v-row align="center" class="w-100">
@@ -156,7 +156,7 @@
               </v-card-text>
             </v-card>
           </v-col>
-          <v-col cols="6">
+          <v-col cols="12" md="6">
             <v-card :loading="loading">
               <v-card-title>
                 Stiffness evolution under cyclic loading
@@ -211,7 +211,7 @@
           </v-col>
         </v-row>
       </v-col>
-      <v-col cols="2">
+      <v-col cols="12" lg="2">
         <v-card :loading="loading">
           <v-card-text>
             <ul>
@@ -282,7 +282,7 @@
       </v-col>
     </v-row>
     <v-row v-else-if="experimentType === 'FA' && isFracture">
-      <v-col cols="10">
+      <v-col cols="12" lg="10">
         <v-row>
           <v-col cols="12">
             <v-card :loading="loading">
@@ -335,7 +335,7 @@
         </v-row>
 
         <v-row>
-          <v-col cols="6">
+          <v-col cols="12" md="6">
             <v-card :loading="loading">
               <v-card-title>
                 Fracture energy vs Cycle count
@@ -410,7 +410,7 @@
             </v-card>
           </v-col>
 
-          <v-col cols="6">
+          <v-col cols="12" md="6">
             <v-card :loading="loading">
               <v-card-title>
                 Crack growth rate vs Fracture energy
@@ -467,7 +467,7 @@
           </v-col>
         </v-row>
       </v-col>
-      <v-col cols="2">
+      <v-col cols="12" lg="2">
         <v-card :loading="loading">
           <v-card-text>
             <ul>
@@ -609,7 +609,7 @@
       </v-col>
     </v-row>
     <v-row v-if="experimentType === 'QS' && !isFracture">
-      <v-col cols="10">
+      <v-col cols="12" lg="10">
         <v-card :loading="loading">
           <v-card-title>Strain vs Stress</v-card-title>
           <v-card-text>
@@ -647,7 +647,7 @@
           </v-card-text>
         </v-card>
       </v-col>
-      <v-col cols="2">
+      <v-col cols="12" lg="2">
         <v-card :loading="loading">
           <v-card-text>
             <ul>
@@ -714,7 +714,7 @@
       </v-col>
     </v-row>
     <v-row v-else-if="experimentType === 'QS' && isFracture">
-      <v-col cols="10">
+      <v-col cols="12" lg="10">
         <v-row>
           <v-col cols="12">
             <v-card :loading="loading">
@@ -743,7 +743,7 @@
               </v-card-text>
             </v-card>
           </v-col>
-          <v-col cols="6">
+          <v-col cols="12" md="6">
             <v-card :loading="loading">
               <v-card-title>
                 <v-row align="center" class="w-100">
@@ -811,7 +811,7 @@
           </v-col>
         </v-row>
       </v-col>
-      <v-col cols="2">
+      <v-col cols="12" lg="2">
         <!-- First card: always visible -->
         <v-card :loading="loading">
           <v-card-text>
