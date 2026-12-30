@@ -3,6 +3,7 @@ Turn a complete upload into a dataset, that stays hidden until an admin approves
 """
 import json
 import logging
+import math
 from pathlib import PureWindowsPath
 
 from sqlalchemy.orm import Session
@@ -53,8 +54,11 @@ def store_submission(
     experiment = Experiment(**values, researcher=" ".join(names))
     if is_aggregated(draft.experiment_values):
         file = files[draft.aggregated_file.specimen_id]
-        experiment.tests = _make_aggregated_tests(
-            _get_table(file, draft.aggregated_file)
+        table = _get_table(file, draft.aggregated_file, draft.experiment_values)
+        experiment.tests = (
+            _make_quasi_static_tests(table)
+            if experiment.experiment_type == "QS"
+            else _make_fatigue_tests(table)
         )
         r_ratios = {test.stress_ratio for test in experiment.tests}
         # The experiment has an R ratio only if it is the same for all the specimens.
@@ -76,9 +80,12 @@ def store_submission(
     return submission
 
 
-def _get_table(file: LoadedFile, specimen: SpecimenDraft) -> NormalizedTable:
+def _get_table(
+    file: LoadedFile, specimen: SpecimenDraft, experiment_answers: dict
+) -> NormalizedTable:
     """Read a file, with the corrections of the user."""
-    return TABLE_CACHE.get(file, specimen, get_column_list(specimen)).table
+    column_list = get_column_list(specimen, experiment_answers)
+    return TABLE_CACHE.get(file, specimen, column_list).table
 
 
 def _store_files(
@@ -101,12 +108,25 @@ def _store_files(
         test_id = experiment.tests[number - 1].id
         store_original(session, submission_id, test_id, number, name, content)
         # One table at a time, because all of them could fill the memory.
-        measurements = to_csv(_get_table(file, specimen))
+        measurements = to_csv(_get_table(file, specimen, draft.experiment_values))
         store_measurements(session, submission_id, test_id, name, measurements)
 
 
-def _make_aggregated_tests(table: NormalizedTable) -> list[Test]:
-    """Create one specimen for each row of the file."""
+def _make_quasi_static_tests(table: NormalizedTable) -> list[Test]:
+    """Create one specimen for each row of an aggregated quasi-static file."""
+    return [
+        Test(
+            sequential_number=number,
+            # The columns have the same names in the database. An empty cell is not
+            # a number, and the database keeps it empty.
+            **{key: value for key, value in row.items() if not math.isnan(value)},
+        )
+        for number, row in enumerate(table.values.to_dict("records"), start=1)
+    ]
+
+
+def _make_fatigue_tests(table: NormalizedTable) -> list[Test]:
+    """Create one specimen for each row of an aggregated fatigue file."""
     values = table.values
     # Without this column, or in an empty cell, the specimen broke.
     run_outs = values["run_out"].eq(1) if "run_out" in values else [False] * len(values)

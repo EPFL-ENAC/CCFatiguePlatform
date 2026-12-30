@@ -1,6 +1,10 @@
 """Tests of the columns of the data files."""
 import pytest
 
+from ccfatigue.upload.vocabulary.aggregated_columns import (
+    AGGREGATED_FATIGUE_COLUMNS,
+    AGGREGATED_QUASI_STATIC_COLUMNS,
+)
 from ccfatigue.upload.vocabulary.column_list import normalize_column_name
 from ccfatigue.upload.vocabulary.field_options import CONTROL_MODES
 from ccfatigue.upload.vocabulary.measurement_columns import (
@@ -24,9 +28,13 @@ def test_normalize_column_name(name, expected):
     assert normalize_column_name(name) == expected
 
 
-def test_each_name_means_only_one_column():
+@pytest.mark.parametrize(
+    "column_list",
+    [MEASUREMENT_COLUMNS, AGGREGATED_FATIGUE_COLUMNS, AGGREGATED_QUASI_STATIC_COLUMNS],
+)
+def test_each_name_means_only_one_column(column_list):
     owners = {}
-    for column in MEASUREMENT_COLUMNS.columns:
+    for column in column_list.columns:
         assert column.dimension in UNITS_BY_DIMENSION
         names = {normalize_column_name(name) for name in column.synonyms}
         # The name used by the calculations is always accepted.
@@ -34,7 +42,7 @@ def test_each_name_means_only_one_column():
         for name in names:
             assert name not in owners, f"{name}: {column.key} and {owners[name]}"
             owners[name] = column.key
-    for name in MEASUREMENT_COLUMNS.ignored_names:
+    for name in column_list.ignored_names:
         assert normalize_column_name(name) not in owners
 
 

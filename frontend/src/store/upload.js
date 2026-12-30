@@ -97,15 +97,24 @@ export default {
 
     isAggregated: (state) => state.formState?.is_aggregated ?? false,
 
+    // Read in the last answer of the backend, like the columns of the file.
+    isQuasiStatic: (state) =>
+      state.formState?.visible_experiment_fields.includes(
+        "qs_experiment_type"
+      ) ?? false,
+
     // What the user sends in the second step: the specimens, or their common file.
     sentSpecimens: (state, getters) =>
       getters.isAggregated ? [state.aggregatedFile] : state.specimens,
 
     // The meanings that a column of a file can have.
-    getMeanings: (state) => (id) =>
-      id === state.aggregatedFile.id
-        ? state.vocabulary.aggregated_columns
-        : state.vocabulary.measurement_columns,
+    getMeanings: (state, getters) => (id) => {
+      const { vocabulary } = state;
+      if (id !== state.aggregatedFile.id) return vocabulary.measurement_columns;
+      return getters.isQuasiStatic
+        ? vocabulary.aggregated_quasi_static_columns
+        : vocabulary.aggregated_fatigue_columns;
+    },
 
     // The units offered for a field. Empty: the field has no unit to show.
     getUnitSymbols: (state) => (field) => {

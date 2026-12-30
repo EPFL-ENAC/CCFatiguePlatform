@@ -32,6 +32,8 @@ class ColumnList:
     columns: tuple[ColumnDefinition, ...]
     # From the answers of the experiment: one column of each group is needed.
     get_required_groups: Callable[[dict], list[set[str]]] = lambda _answers: []
+    # Each row can fill another column of the group: none has to be complete.
+    can_mix_required_columns: bool = False
     ignored_names: tuple[str, ...] = ()  # names that we know, but do not use
     ignored_reason: str = ""
 

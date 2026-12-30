@@ -24,7 +24,14 @@
       />
     </div>
     <div class="text-caption text--secondary mt-1">
-      <template v-if="isAggregated">
+      <template v-if="isAggregated && isQuasiStatic">
+        One row for each specimen, not an average ({{ extensions.join(", ") }}),
+        with at least one of these values: strength, failure strain, Young's
+        modulus, Poisson's ratio, toughness. The first row has the names and the
+        units, for example Strength [MPa], Failure strain [%]. A value that you
+        do not have stays empty.
+      </template>
+      <template v-else-if="isAggregated">
         One row for each specimen ({{ extensions.join(", ") }}), with the R
         ratio, the maximum stress and the number of cycles to failure. The first
         row has the names, for example R, Maximum stress [MPa], N. If some
@@ -67,7 +74,7 @@ export default {
   },
   computed: {
     ...mapState("upload", ["forms", "isChanging", "vocabulary"]),
-    ...mapGetters("upload", ["isAggregated"]),
+    ...mapGetters("upload", ["isAggregated", "isQuasiStatic"]),
     extensions() {
       return this.vocabulary.file_extensions;
     },

@@ -29,6 +29,8 @@ def test_only_the_stored_unit_needs_no_conversion():
     [
         ("MPa", "pressure", "MPa"),
         ("N/mm2", "stress", "MPa"),
+        ("GPa", "modulus", "GPa"),
+        ("MJ/m3", "energy_density", "MPa"),
         ("m", "length", "m"),
         (" k N ", None, "kN"),
         # Wrong capital letters

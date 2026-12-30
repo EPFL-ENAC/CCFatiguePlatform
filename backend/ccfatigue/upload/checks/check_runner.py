@@ -54,7 +54,7 @@ def _check_file(
     )
     if file is None:
         return findings, summary
-    column_list = get_column_list(specimen)
+    column_list = get_column_list(specimen, experiment_answers)
     prepared = TABLE_CACHE.get(file, specimen, column_list)
     findings += prepared.read_findings
     if prepared.table is None:
@@ -68,7 +68,9 @@ def _check_file(
         table, experiment_answers, specimen_id, column_list
     )
     if specimen.is_aggregated:
-        findings += run_aggregated_checks(table, experiment_answers, specimen_id)
+        findings += run_aggregated_checks(
+            table, columns, experiment_answers, specimen_id
+        )
     else:
         findings += run_coherence_checks(
             get_experiment_values(experiment_answers),

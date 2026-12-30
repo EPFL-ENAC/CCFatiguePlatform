@@ -9,6 +9,10 @@ from ccfatigue.upload.normalizing.prepared_table import (
     apply_cell_edits,
     prepare_table,
 )
+from ccfatigue.upload.vocabulary.aggregated_columns import (
+    AGGREGATED_FATIGUE_COLUMNS,
+    AGGREGATED_QUASI_STATIC_COLUMNS,
+)
 from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
 TEXT = "Load [N],u [mm]\n1,x\n3,4\n"
@@ -91,6 +95,20 @@ def test_the_file_is_read_again_only_if_something_changed():
 
     other = CountedFile("Load [N],u [mm]\n1,2\n", file_id="2")
     assert cache.get(other.file, specimen, MEASUREMENT_COLUMNS).table.row_count == 1
+
+
+def test_the_file_is_read_again_with_another_list_of_columns():
+    cache = PreparedTableCache(1_000_000)
+    counted = CountedFile("Max stress [MPa]\n100\n")
+    # A choice of the user that does not exist in the second list.
+    specimen = SpecimenDraft(
+        specimen_id="a", column_overrides={0: ColumnOverride(concept_key="stress_max")}
+    )
+    keys = [
+        list(cache.get(counted.file, specimen, column_list).table.columns)
+        for column_list in (AGGREGATED_FATIGUE_COLUMNS, AGGREGATED_QUASI_STATIC_COLUMNS)
+    ]
+    assert keys == [["stress_max"], ["strength"]]
 
 
 def test_forget():

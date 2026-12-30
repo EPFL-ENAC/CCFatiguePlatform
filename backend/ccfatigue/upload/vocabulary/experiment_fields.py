@@ -106,9 +106,9 @@ EXPERIMENT_FIELDS: tuple[FieldDefinition, ...] = (
         "General",
         "choice",
         options=DATA_LEVELS,
-        help_text="Aggregated data are one file for all the specimens, with the R "
-        "ratio, the maximum stress and the number of cycles of each one. Empty means "
-        "measurements.",
+        help_text="Aggregated data are one file for all the specimens, with the final "
+        "values of each one: for example the maximum stress and the number of cycles, "
+        "or the strength and the Young's modulus. Empty means measurements.",
     ),
     FieldDefinition(
         "qs_experiment_type",
@@ -390,7 +390,6 @@ LOADING_RATE_DIMENSION_BY_CONTROL_MODE = {
 # Fields shown only for some experiments.
 FATIGUE_KEYS = {
     "fa_experiment_type",
-    "data_level",
     "fatigue_loading_type_flt",
     "flt_add_info",
     "fatigue_r_ratio",
@@ -461,10 +460,14 @@ def is_fracture_test(experiment_values: dict) -> bool:
     return get_raw_value(experiment_values, test_type_key) == "fracture"
 
 
+# The types of experiment that accept aggregated data.
+AGGREGATED_TYPES = ("FA", "QS")
+
+
 def is_aggregated(experiment_values: dict) -> bool:
     """Tell if there is one file with the final values of all the specimens."""
     return (
-        get_raw_value(experiment_values, "experiment_type") == "FA"
+        get_raw_value(experiment_values, "experiment_type") in AGGREGATED_TYPES
         and not is_fracture_test(experiment_values)
         and get_raw_value(experiment_values, "data_level") == "aggregated"
     )
@@ -493,8 +496,8 @@ def get_visible_experiment_field_keys(values: dict) -> set[str]:
         hidden |= OTHER_TEST_KEYS
     if not is_fracture_test(values):
         hidden |= FRACTURE_KEYS
-    else:
-        # A point of an S-N curve makes no sense for a crack.
+    if is_fracture_test(values) or experiment_type not in AGGREGATED_TYPES:
+        # The results of a crack are curves, not a few final values.
         hidden.add("data_level")
     if is_aggregated(values):
         # Each specimen has its own R ratio, in the file.

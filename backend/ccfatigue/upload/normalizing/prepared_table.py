@@ -25,7 +25,7 @@ from ccfatigue.upload.reading.table_reader import (
     RawTable,
     read_table,
 )
-from ccfatigue.upload.vocabulary.aggregated_columns import AGGREGATED_COLUMNS
+from ccfatigue.upload.vocabulary.aggregated_columns import get_aggregated_columns
 from ccfatigue.upload.vocabulary.column_list import ColumnList
 from ccfatigue.upload.vocabulary.measurement_columns import MEASUREMENT_COLUMNS
 
@@ -53,9 +53,11 @@ class PreparedTable:
     table: NormalizedTable | None = None
 
 
-def get_column_list(specimen: SpecimenDraft) -> ColumnList:
+def get_column_list(specimen: SpecimenDraft, experiment_answers: dict) -> ColumnList:
     """Return the columns that the file of a specimen can contain."""
-    return AGGREGATED_COLUMNS if specimen.is_aggregated else MEASUREMENT_COLUMNS
+    if specimen.is_aggregated:
+        return get_aggregated_columns(experiment_answers)
+    return MEASUREMENT_COLUMNS
 
 
 def apply_cell_edits(table: RawTable, edits: list[CellEdit]) -> RawTable:
@@ -80,9 +82,13 @@ def prepare_table(
     if result.table is None:
         return PreparedTable(result.findings)
     raw_table = apply_cell_edits(result.table, specimen.cell_edits)
-    columns = resolve_column_mappings(
-        raw_table.headers, specimen.column_overrides, column_list
-    )
+    # If the type of experiment changed, some choices of the user do not exist any more.
+    overrides = {
+        index: override
+        for index, override in specimen.column_overrides.items()
+        if not override.concept_key or override.concept_key in column_list.by_key
+    }
+    columns = resolve_column_mappings(raw_table.headers, overrides, column_list)
     table = normalize_table(raw_table, columns)
     return PreparedTable(result.findings, columns, table)
 
@@ -104,16 +110,14 @@ class PreparedTableCache:
     def get(
         self, loaded_file: LoadedFile, specimen: SpecimenDraft, column_list: ColumnList
     ) -> PreparedTable:
-        """
-        Return the table of a specimen. We prepare it only if it changed.
-
-        A specimen must always come with the same list of columns.
-        """
+        """Return the table of a specimen. We prepare it only if something changed."""
         specimen_id = specimen.specimen_id
         key = (
             loaded_file.file_id,
             loaded_file.original_filename,
             specimen.json(include={"cell_edits", "column_overrides"}),
+            # It changes with the type of experiment.
+            column_list,
         )
         with self._lock:
             known_key, prepared = self._tables.get(specimen_id, (None, None))

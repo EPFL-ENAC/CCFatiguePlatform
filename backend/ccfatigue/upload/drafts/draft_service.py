@@ -161,7 +161,8 @@ def _get_table(draft: Draft, specimen: SpecimenDraft) -> RawTable:
     file = _get_file(draft, specimen)
     if file is None:
         raise DraftError("There is no data file.")
-    table = TABLE_CACHE.get(file, specimen, get_column_list(specimen)).table
+    column_list = get_column_list(specimen, draft.experiment_values)
+    table = TABLE_CACHE.get(file, specimen, column_list).table
     if table is None:
         raise DraftError("The data file cannot be read.")
     return table.raw_table
@@ -276,7 +277,8 @@ def correct_column(
     with _edit_draft(draft_id) as draft:
         specimen = _find_file_owner(draft, specimen_id)
         key = override.concept_key
-        if key is not None and key not in get_column_list(specimen).by_key:
+        column_list = get_column_list(specimen, draft.experiment_values)
+        if key is not None and key not in column_list.by_key:
             raise DraftError(f"Unknown column '{key}'.")
         if not 0 <= column_index < len(_get_table(draft, specimen).headers):
             raise DraftError("This column is not in the file.")

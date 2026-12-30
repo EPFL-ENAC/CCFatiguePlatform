@@ -77,6 +77,22 @@ UNITS: tuple[UnitDefinition, ...] = (
     UnitDefinition("Pa", "stress", 1e-6),
     UnitDefinition("ksi", "stress", 6.894757),
     UnitDefinition("psi", "stress", 0.006894757),
+    # Young's modulus, stored in gigapascals like the one that we calculate
+    UnitDefinition("GPa", "modulus", 1.0, aliases=("kN/mm²", "kN/mm2")),
+    UnitDefinition("MPa", "modulus", 0.001, aliases=("N/mm²", "N/mm2")),
+    UnitDefinition("Pa", "modulus", 1e-9),
+    UnitDefinition("Msi", "modulus", 6.894757),
+    UnitDefinition("ksi", "modulus", 0.006894757),
+    UnitDefinition("psi", "modulus", 6.894757e-6),
+    # Energy per volume (toughness): 1 MPa is 1 MJ/m³
+    UnitDefinition(
+        "MPa",
+        "energy_density",
+        1.0,
+        aliases=("MJ/m³", "MJ/m3", "N/mm²", "N/mm2", "J/cm³", "J/cm3"),
+    ),
+    UnitDefinition("kJ/m³", "energy_density", 0.001, aliases=("kJ/m3", "kPa")),
+    UnitDefinition("J/m³", "energy_density", 1e-6, aliases=("J/m3", "Pa")),
     # Frequency, stored in hertz
     UnitDefinition("Hz", "frequency", 1.0),
     UnitDefinition("kHz", "frequency", 1000.0),

@@ -224,6 +224,8 @@ def _get_columns_to_fill(
     When the test needs a displacement or a strain, one complete column is enough.
     """
     to_fill = set()
+    if column_list.can_mix_required_columns:
+        return to_fill
     for group in column_list.get_required_groups(experiment_answers):
         present = group & table.columns.keys()
         has_complete_column = any(

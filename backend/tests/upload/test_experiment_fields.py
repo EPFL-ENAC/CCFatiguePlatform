@@ -19,7 +19,6 @@ from ccfatigue.upload.vocabulary.unit_catalog import UNITS_BY_DIMENSION
 
 FATIGUE = {
     "fa_experiment_type",
-    "data_level",
     "fatigue_loading_type_flt",
     "flt_add_info",
     "fatigue_r_ratio",
@@ -96,8 +95,12 @@ def test_an_empty_answer_is_no_answer(answer, expected):
             FATIGUE | OTHER_TEST | FRACTURE,
         ),
         (
+            {"experiment_type": "QS", "qs_experiment_type": "fracture"},
+            {"data_level"} | FATIGUE | OTHER_TEST,
+        ),
+        (
             {"experiment_type": "OT", "ot_experiment_type": "DMA"},
-            {"qs_experiment_type"} | FATIGUE | FRACTURE,
+            {"qs_experiment_type", "data_level"} | FATIGUE | FRACTURE,
         ),
     ],
 )
@@ -187,10 +190,12 @@ def test_an_old_hidden_answer_does_not_count():
         ({"data_level": None}, False),
         # The old answer of a field that is now hidden.
         ({"fa_experiment_type": "fracture"}, False),
-        ({"experiment_type": "QS"}, False),
+        ({"experiment_type": "QS"}, True),
+        ({"experiment_type": "QS", "qs_experiment_type": "fracture"}, False),
+        ({"experiment_type": "OT"}, False),
     ],
 )
-def test_aggregated_data_are_only_for_fatigue_without_fracture(changes, expected):
+def test_aggregated_data_are_only_for_tests_without_fracture(changes, expected):
     values = {"experiment_type": "FA", "data_level": "aggregated", **changes}
     assert is_aggregated(values) is expected
 
